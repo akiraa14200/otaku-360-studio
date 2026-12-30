@@ -23,3 +23,7 @@ Artwork is processed in the browser and is not uploaded to a server.
 Mobile 4:5 layout overflow fix included.
 
 Daily poster mode and draggable image framing are now included.
+
+
+## SOURCE newsroom
+The SOURCE workspace aggregates four provider integrations: AniNewsAPI (JSON), AniNews Hub (combined RSS), Anime Feeds (RSS feeds documented by that project), and AniNews (its published JSON snapshot). The Vercel serverless route is `/api/source/news`. Provider failures are isolated so one unavailable feed does not stop the others. Stories are normalized and deduplicated before display. The editor handoff fills Daily or Weekly fields; review all facts and images before publishing. Original publishers retain ownership of their articles and artwork.
