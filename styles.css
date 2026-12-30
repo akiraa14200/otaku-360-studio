@@ -51,3 +51,24 @@
 .lead-image img,.story-image img,.daily-hero img{object-fit:unset;width:auto;height:auto;max-width:none;max-height:none;position:absolute;left:50%;top:50%;transform-origin:center center;user-select:none;touch-action:none;cursor:grab}
 /* Weekly and Daily are mutually exclusive canvases, never stacked */
 #paper[hidden],#dailyPaper[hidden],#weeklyControls[hidden],#dailyControls[hidden]{display:none!important}
+
+
+/* Full-bleed social news poster preset */
+.daily-paper.poster-preset{position:relative;background:#080b10;color:#fff}
+.daily-paper.poster-preset .daily-mast,.daily-paper.poster-preset .daily-sectionline{display:none}
+.daily-paper.poster-preset .daily-hero{position:absolute;inset:0;width:100%;height:100%;flex:none}
+.daily-paper.poster-preset .daily-hero:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.48) 35%,rgba(0,0,0,.98) 100%);pointer-events:none}
+.daily-paper.poster-preset .daily-image-credit{display:none}
+.daily-paper.poster-preset .daily-copy{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:0 6.5% 10%;background:transparent;overflow:hidden}
+.daily-paper.poster-preset .daily-copy>b{display:none}
+.daily-paper.poster-preset .daily-copy h2{display:none}
+.daily-paper.poster-preset .daily-copy>p{display:none}
+.daily-paper.poster-preset .daily-detail,.daily-paper.poster-preset .daily-meta{display:none}
+.poster-overlay{display:none}
+.poster-preset .poster-overlay{display:flex;position:absolute;z-index:3;left:5%;right:5%;bottom:8%;flex-direction:column;align-items:center;text-align:center;pointer-events:none}
+.poster-credit{background:#20242a99;color:var(--poster-text,#fff);border-radius:8px;padding:7px 16px;font:800 clamp(9px,1.4vw,15px) "DM Sans";letter-spacing:3px;margin-bottom:3%}
+.poster-headline{font:900 clamp(30px,7vw,78px)/.94 "Barlow Condensed";letter-spacing:-.02em;text-transform:uppercase;color:var(--poster-text,#fff);margin:0 0 1%;text-shadow:0 2px 8px #0008}
+.poster-highlight{font:900 clamp(34px,7.5vw,84px)/.94 "Barlow Condensed";letter-spacing:-.02em;text-transform:uppercase;color:var(--poster-highlight,#ffc928);margin:0 0 5%;text-shadow:0 2px 8px #0008}
+.poster-subline{font:800 clamp(10px,1.6vw,17px) "DM Sans";letter-spacing:.6px;color:var(--poster-text,#fff);margin:0;text-shadow:0 2px 8px #000}
+.poster-headline-source{display:none}
+@media(max-width:760px){.poster-headline{font-size:clamp(27px,7vw,53px)}.poster-highlight{font-size:clamp(29px,7.5vw,58px)}.poster-subline{font-size:clamp(9px,1.6vw,12px)}}
