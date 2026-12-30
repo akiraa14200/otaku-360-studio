@@ -46,4 +46,8 @@
 .lead-image,.story-image,.daily-hero{touch-action:none}
 .lead-image img,.story-image img,.daily-hero img{will-change:transform;transform-origin:center center}
 .image-control input[type=range]{cursor:pointer}
-\n/* Image editor: keep the complete source image available for repositioning */\n.lead-image img,.story-image img,.daily-hero img{object-fit:unset;width:auto;height:auto;max-width:none;max-height:none;position:absolute;left:50%;top:50%;transform-origin:center center;user-select:none;touch-action:none;cursor:grab}\n/* Weekly and Daily are mutually exclusive canvases, never stacked */\n#paper[hidden],#dailyPaper[hidden],#weeklyControls[hidden],#dailyControls[hidden]{display:none!important}\n
+
+/* Image editor: keep the complete source image available for repositioning */
+.lead-image img,.story-image img,.daily-hero img{object-fit:unset;width:auto;height:auto;max-width:none;max-height:none;position:absolute;left:50%;top:50%;transform-origin:center center;user-select:none;touch-action:none;cursor:grab}
+/* Weekly and Daily are mutually exclusive canvases, never stacked */
+#paper[hidden],#dailyPaper[hidden],#weeklyControls[hidden],#dailyControls[hidden]{display:none!important}
