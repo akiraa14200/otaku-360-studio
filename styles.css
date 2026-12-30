@@ -59,7 +59,7 @@
 .daily-paper.poster-preset .daily-hero{position:absolute;inset:0;width:100%;height:100%;flex:none}
 .daily-paper.poster-preset .daily-hero:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.48) 35%,rgba(0,0,0,.98) 100%);pointer-events:none}
 .daily-paper.poster-preset .daily-image-credit{display:none}
-.daily-paper.poster-preset .daily-copy{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:0 6.5% 10%;background:transparent;overflow:hidden};pointer-events:none
+.daily-paper.poster-preset .daily-copy{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:0 6.5% 10%;background:transparent;overflow:hidden;pointer-events:none
 .daily-paper.poster-preset .daily-copy>b{display:none}
 .daily-paper.poster-preset .daily-copy h2{display:none}
 .daily-paper.poster-preset .daily-copy>p{display:none}
@@ -130,3 +130,40 @@
  .daily-paper.culture-preset .daily-copy>p{font-size:clamp(8px,1.45vw,11px)}
  .daily-paper.culture-preset .daily-detail{font-size:clamp(7px,1.15vw,9px)}
 }
+
+/* Additional distinct Daily editorial presets */
+.daily-paper.neotokyo-preset{background:#090d18;color:#f6f7fb}
+.daily-paper.neotokyo-preset .daily-mast{border-color:#fa4778}
+.daily-paper.neotokyo-preset .daily-brand span,.daily-paper.neotokyo-preset .daily-edition b,.daily-paper.neotokyo-preset .daily-sectionline span:first-child{color:#7de8ff}
+.daily-paper.neotokyo-preset .daily-hero{flex:0 0 48%}
+.daily-paper.neotokyo-preset .daily-copy{padding:3% 6% 3.5%;background:#090d18}
+.daily-paper.neotokyo-preset .daily-copy>b{color:#fa4778}
+.daily-paper.neotokyo-preset .daily-copy h2{font:900 clamp(27px,5.7vw,62px)/.92 "Barlow Condensed";letter-spacing:-.02em;color:#f6f7fb}
+.daily-paper.neotokyo-preset .daily-copy>p{color:#7de8ff}
+.daily-paper.neotokyo-preset .daily-detail{color:#b9c3d7}
+.daily-paper.neotokyo-preset .daily-meta{border-color:#fa4778}
+.daily-paper.neotokyo-preset .daily-meta b{color:#f6f7fb}
+.daily-paper.swiss-preset{background:#f4f3ef;color:#171717}
+.daily-paper.swiss-preset .daily-mast{border-color:#171717}
+.daily-paper.swiss-preset .daily-brand span,.daily-paper.swiss-preset .daily-edition b,.daily-paper.swiss-preset .daily-sectionline span:first-child{color:#e33d32}
+.daily-paper.swiss-preset .daily-hero{flex:0 0 43%;margin:0 5.5%;width:89%}
+.daily-paper.swiss-preset .daily-copy{padding:2.5% 5.5% 3%;background:#f4f3ef}
+.daily-paper.swiss-preset .daily-copy>b{color:#e33d32}
+.daily-paper.swiss-preset .daily-copy h2{font:900 clamp(26px,5.7vw,60px)/.96 "Archivo Black";letter-spacing:-.055em;color:#171717}
+.daily-paper.swiss-preset .daily-copy>p{color:#343434}
+.daily-paper.swiss-preset .daily-detail{color:#555}
+.daily-paper.swiss-preset .daily-meta{border-color:#e33d32}
+.daily-paper.swiss-preset .daily-meta b{color:#171717}
+.daily-paper.luxe-preset{background:#171512;color:#f4efe5}
+.daily-paper.luxe-preset:before{content:"";position:absolute;inset:3%;border:1px solid #c8a96a;pointer-events:none;z-index:2}
+.daily-paper.luxe-preset .daily-mast{border-color:#c8a96a}
+.daily-paper.luxe-preset .daily-brand span,.daily-paper.luxe-preset .daily-edition b,.daily-paper.luxe-preset .daily-sectionline span:first-child{color:#c8a96a}
+.daily-paper.luxe-preset .daily-hero{flex:0 0 43%;margin:0 8%;width:84%}
+.daily-paper.luxe-preset .daily-copy{padding:2.5% 8% 4%;background:#171512}
+.daily-paper.luxe-preset .daily-copy>b{color:#c8a96a}
+.daily-paper.luxe-preset .daily-copy h2{font:900 clamp(25px,5.2vw,55px)/.98 Georgia,serif;letter-spacing:-.04em;color:#f4efe5}
+.daily-paper.luxe-preset .daily-copy>p{color:#e2d8c7;font-family:Georgia,serif}
+.daily-paper.luxe-preset .daily-detail{color:#bdb5a8}
+.daily-paper.luxe-preset .daily-meta{border-color:#c8a96a}
+.daily-paper.luxe-preset .daily-meta b{color:#f4efe5}
+.daily-paper.neotokyo-preset .daily-image-credit,.daily-paper.swiss-preset .daily-image-credit,.daily-paper.luxe-preset .daily-image-credit{display:none}
