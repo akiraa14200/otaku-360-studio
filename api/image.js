@@ -3,7 +3,7 @@ module.exports = async (req, res) => {
   if (!raw || typeof raw !== "string") return res.status(400).send("Missing image URL");
   let target;
   try { target = new URL(raw); } catch { return res.status(400).send("Invalid image URL"); }
-  const allowed = new Set(["m.imageimg.net", "aonohako-anime.com", "ruridra-anime.jp"]);
+  const allowed = new Set(["m.imageimg.net", "aonohako-anime.com", "ruridra-anime.jp", "img.youtube.com"]);
   if (target.protocol !== "https:" || !allowed.has(target.hostname)) return res.status(403).send("Image host not allowed");
   try {
     const upstream = await fetch(target.toString(), { headers: { "User-Agent": "OTAKU360-Image-Preview/1.0" } });
