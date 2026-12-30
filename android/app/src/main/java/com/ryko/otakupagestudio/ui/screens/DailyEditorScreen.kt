@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -61,6 +62,7 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
     var ratioDialog by remember { mutableStateOf(false) }
     var gradientDialog by remember { mutableStateOf(false) }
     var gradientIndex by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
     val page = pages.firstOrNull { it.id == pageId }
     LaunchedEffect(pages) { if (pageId == null || pages.none { it.id == pageId }) pageId = pages.firstOrNull()?.id }
     val layers by if (page != null) dao.observeLayers(page.id).collectAsState(initial = emptyList()) else remember { mutableStateOf(emptyList()) }
@@ -74,6 +76,7 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
             } }
         }
     }
+    LaunchedEffect(pageId, layers) { layers.firstOrNull { it.layerType == "background" }?.payload?.toIntOrNull()?.let { gradientIndex = it.coerceIn(0, dailyGradients.lastIndex) } }
     val selected = layers.firstOrNull { it.id == selectedLayerId }
     val selectedDraft = selected?.let { readDraft(it.payload) }
 
@@ -92,6 +95,8 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
                 BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     val canvasWidth = maxWidth.coerceAtMost(380.dp)
                     val canvasHeight = (canvasWidth * ((page?.height ?: 1350).toFloat() / (page?.width ?: 1080).toFloat())).coerceAtMost(500.dp)
+                    val canvasWidthPx = with(density) { canvasWidth.toPx() }
+                    val canvasHeightPx = with(density) { canvasHeight.toPx() }
                     Box(Modifier.width(canvasWidth).height(canvasHeight).background(Brush.linearGradient(dailyGradients[gradientIndex].second), RoundedCornerShape(8.dp))) {
                         layers.filter { it.isVisible && it.layerType != "background" }.forEach { layer ->
                             val draft = readDraft(layer.payload)
@@ -166,7 +171,7 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
     }
     if (presetDialog) AlertDialog(onDismissRequest = { presetDialog = false }, title = { Text("Daily presets") }, text = { LazyColumn { items(dailyPresets) { p -> TextButton(onClick = { selectedPreset = p; presetDialog = false }, modifier = Modifier.fillMaxWidth()) { Text(p) } } } }, confirmButton = { TextButton(onClick = { presetDialog = false }) { Text("Close") } })
     if (ratioDialog) AlertDialog(onDismissRequest = { ratioDialog = false }, title = { Text("Page ratio") }, text = { Column { listOf("3:4" to (1080 to 1440), "4:5" to (1080 to 1350), "1:1" to (1080 to 1080), "9:16" to (1080 to 1920), "16:9" to (1920 to 1080)).forEach { (label, size) -> TextButton(onClick = { scope.launch { page?.let { dao.upsertPage(it.copy(width = size.first, height = size.second)) } }; ratioDialog = false }) { Text(label + " · " + size.first + " × " + size.second) } } } }, confirmButton = { TextButton(onClick = { ratioDialog = false }) { Text("Close") } })
-    if (gradientDialog) AlertDialog(onDismissRequest = { gradientDialog = false }, title = { Text("Canvas gradients") }, text = { Column { dailyGradients.forEachIndexed { index, item -> TextButton(onClick = { gradientIndex = index; gradientDialog = false }) { Box(Modifier.size(24.dp).background(Brush.linearGradient(item.second), RoundedCornerShape(5.dp))); Spacer(Modifier.width(10.dp)); Text(item.first) } } } }, confirmButton = { TextButton(onClick = { gradientDialog = false }) { Text("Close") } })
+    if (gradientDialog) AlertDialog(onDismissRequest = { gradientDialog = false }, title = { Text("Canvas gradients") }, text = { Column { dailyGradients.forEachIndexed { index, item -> TextButton(onClick = { gradientIndex = index; gradientDialog = false; scope.launch { page?.let { p -> dao.upsertLayer(LayerEntity("background-" + p.id, p.id, "background", "Background", index.toString(), -1)) } } }) { Box(Modifier.size(24.dp).background(Brush.linearGradient(item.second), RoundedCornerShape(5.dp))); Spacer(Modifier.width(10.dp)); Text(item.first) } } } }, confirmButton = { TextButton(onClick = { gradientDialog = false }) { Text("Close") } })
     if (textDialog) AlertDialog(onDismissRequest = { textDialog = false }, title = { Text("Add text layer") }, text = { OutlinedTextField(value = headline, onValueChange = { headline = it }, label = { Text("Text") }) }, confirmButton = { Button(onClick = { scope.launch { page?.let { p ->
         val layer = LayerEntity(UUID.randomUUID().toString(), p.id, "text", "Text " + (layers.count { it.layerType == "text" } + 1), writeDraft(LayerDraft(.08f, .1f, 1f, headline)), layers.size)
         dao.upsertLayer(layer); selectedLayerId = layer.id
