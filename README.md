@@ -21,3 +21,5 @@ Import this GitHub repository into Vercel. No build command or environment varia
 Artwork is processed in the browser and is not uploaded to a server.
 
 Mobile 4:5 layout overflow fix included.
+
+Daily poster mode and draggable image framing are now included.
