@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.border
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -39,12 +40,12 @@ private val dailyGradients = listOf(
     "Violet" to listOf(Color(0xFF312E81), Color(0xFF9333EA)),
     "Paper" to listOf(Color(0xFFF1E8D7), Color(0xFFB9A88D))
 )
-private data class LayerDraft(val x: Float, val y: Float, val scale: Float, val value: String)
+private data class LayerDraft(val x: Float, val y: Float, val scale: Float, val rotation: Float, val value: String)
 private fun readDraft(raw: String): LayerDraft = try {
     val j = JSONObject(raw)
-    LayerDraft(j.optDouble("x", .08).toFloat(), j.optDouble("y", .1).toFloat(), j.optDouble("scale", 1.0).toFloat(), j.optString("value", raw))
-} catch (_: Exception) { LayerDraft(.08f, .1f, 1f, raw) }
-private fun writeDraft(d: LayerDraft): String = JSONObject().put("x", d.x).put("y", d.y).put("scale", d.scale).put("value", d.value).toString()
+    LayerDraft(j.optDouble("x", .08).toFloat(), j.optDouble("y", .1).toFloat(), j.optDouble("scale", 1.0).toFloat(), j.optDouble("rotation", 0.0).toFloat(), j.optString("value", raw))
+} catch (_: Exception) { LayerDraft(.08f, .1f, 1f, 0f, raw) }
+private fun writeDraft(d: LayerDraft): String = JSONObject().put("x", d.x).put("y", d.y).put("scale", d.scale).put("rotation", d.rotation).put("value", d.value).toString()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,6 +59,8 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
     var selectedLayerId by remember { mutableStateOf<String?>(null) }
     var headline by remember { mutableStateOf("Your headline here") }
     var textDialog by remember { mutableStateOf(false) }
+    var editTextDialog by remember { mutableStateOf(false) }
+    var editedText by remember { mutableStateOf("") }
     var presetDialog by remember { mutableStateOf(false) }
     var ratioDialog by remember { mutableStateOf(false) }
     var gradientDialog by remember { mutableStateOf(false) }
@@ -70,7 +73,7 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
         uri?.let { selected ->
             try { context.contentResolver.takePersistableUriPermission(selected, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) { }
             scope.launch { page?.let { p ->
-                val layer = LayerEntity(UUID.randomUUID().toString(), p.id, "image", "Image " + (layers.count { it.layerType == "image" } + 1), writeDraft(LayerDraft(.08f, .18f, 1f, selected.toString())), layers.size)
+                val layer = LayerEntity(UUID.randomUUID().toString(), p.id, "image", "Image " + (layers.count { it.layerType == "image" } + 1), writeDraft(LayerDraft(.08f, .18f, 1f, 0f, selected.toString())), layers.size)
                 dao.upsertLayer(layer)
                 selectedLayerId = layer.id
             } }
@@ -103,6 +106,7 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
                             val isSelected = layer.id == selectedLayerId
                             Box(
                                 Modifier.offset { IntOffset((draft.x * canvasWidth.toPx()).roundToInt(), (draft.y * canvasHeight.toPx()).roundToInt()) }
+                                    .graphicsLayer { rotationZ = draft.rotation }
                                     .pointerInput(layer.id, draft, pageId) {
                                         if (!layer.isLocked) detectDragGestures { change, drag ->
                                             change.consume()
@@ -160,10 +164,34 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
                 item { Card { Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Selected element", style = MaterialTheme.typography.titleSmall)
                     Text("Scale: " + (selectedDraft.scale * 100).roundToInt() + "%")
+                    Text("Scale: " + (selectedDraft.scale * 100).roundToInt() + "%")
                     Slider(value = selectedDraft.scale.coerceIn(.5f, 2.5f), onValueChange = { value -> scope.launch { dao.upsertLayer(selected.copy(payload = writeDraft(selectedDraft.copy(scale = value)))) } }, valueRange = .5f..2.5f)
+                    Text("Rotation: " + selectedDraft.rotation.roundToInt() + "°")
+                    Slider(value = selectedDraft.rotation.coerceIn(-180f, 180f), onValueChange = { value -> scope.launch { dao.upsertLayer(selected.copy(payload = writeDraft(selectedDraft.copy(rotation = value)))) } }, valueRange = -180f..180f)
                     Row {
+                        if (selected.layerType == "text") TextButton(onClick = { editedText = selectedDraft.value; editTextDialog = true }) { Text("Edit text") }
                         TextButton(onClick = { scope.launch { dao.upsertLayer(selected.copy(isVisible = !selected.isVisible)) } }) { Text(if (selected.isVisible) "Hide" else "Show") }
                         TextButton(onClick = { scope.launch { dao.upsertLayer(selected.copy(isLocked = !selected.isLocked)) } }) { Text(if (selected.isLocked) "Lock" else "Unlock") }
+                    }
+                    Row {
+                        TextButton(onClick = { scope.launch {
+                            val ordered = layers.filter { it.layerType != "background" }.sortedBy { it.position }
+                            val index = ordered.indexOfFirst { it.id == selected.id }
+                            if (index > 0) {
+                                val above = ordered[index - 1]
+                                dao.upsertLayer(selected.copy(position = above.position))
+                                dao.upsertLayer(above.copy(position = selected.position))
+                            }
+                        } }) { Text("Move backward") }
+                        TextButton(onClick = { scope.launch {
+                            val ordered = layers.filter { it.layerType != "background" }.sortedBy { it.position }
+                            val index = ordered.indexOfFirst { it.id == selected.id }
+                            if (index >= 0 && index < ordered.lastIndex) {
+                                val below = ordered[index + 1]
+                                dao.upsertLayer(selected.copy(position = below.position))
+                                dao.upsertLayer(below.copy(position = selected.position))
+                            }
+                        } }) { Text("Move forward") }
                     }
                 } } }
             }
@@ -172,8 +200,15 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
     if (presetDialog) AlertDialog(onDismissRequest = { presetDialog = false }, title = { Text("Daily presets") }, text = { LazyColumn { items(dailyPresets) { p -> TextButton(onClick = { selectedPreset = p; presetDialog = false }, modifier = Modifier.fillMaxWidth()) { Text(p) } } } }, confirmButton = { TextButton(onClick = { presetDialog = false }) { Text("Close") } })
     if (ratioDialog) AlertDialog(onDismissRequest = { ratioDialog = false }, title = { Text("Page ratio") }, text = { Column { listOf("3:4" to (1080 to 1440), "4:5" to (1080 to 1350), "1:1" to (1080 to 1080), "9:16" to (1080 to 1920), "16:9" to (1920 to 1080)).forEach { (label, size) -> TextButton(onClick = { scope.launch { page?.let { dao.upsertPage(it.copy(width = size.first, height = size.second)) } }; ratioDialog = false }) { Text(label + " · " + size.first + " × " + size.second) } } } }, confirmButton = { TextButton(onClick = { ratioDialog = false }) { Text("Close") } })
     if (gradientDialog) AlertDialog(onDismissRequest = { gradientDialog = false }, title = { Text("Canvas gradients") }, text = { Column { dailyGradients.forEachIndexed { index, item -> TextButton(onClick = { gradientIndex = index; gradientDialog = false; scope.launch { page?.let { p -> dao.upsertLayer(LayerEntity("background-" + p.id, p.id, "background", "Background", index.toString(), -1)) } } }) { Box(Modifier.size(24.dp).background(Brush.linearGradient(item.second), RoundedCornerShape(5.dp))); Spacer(Modifier.width(10.dp)); Text(item.first) } } } }, confirmButton = { TextButton(onClick = { gradientDialog = false }) { Text("Close") } })
+    if (editTextDialog && selected != null && selectedDraft != null) AlertDialog(
+        onDismissRequest = { editTextDialog = false },
+        title = { Text("Edit text layer") },
+        text = { OutlinedTextField(value = editedText, onValueChange = { editedText = it }, label = { Text("Text") }) },
+        confirmButton = { Button(onClick = { scope.launch { dao.upsertLayer(selected.copy(payload = writeDraft(selectedDraft.copy(value = editedText)))) }; editTextDialog = false }) { Text("Save") } },
+        dismissButton = { TextButton(onClick = { editTextDialog = false }) { Text("Cancel") } }
+    )
     if (textDialog) AlertDialog(onDismissRequest = { textDialog = false }, title = { Text("Add text layer") }, text = { OutlinedTextField(value = headline, onValueChange = { headline = it }, label = { Text("Text") }) }, confirmButton = { Button(onClick = { scope.launch { page?.let { p ->
-        val layer = LayerEntity(UUID.randomUUID().toString(), p.id, "text", "Text " + (layers.count { it.layerType == "text" } + 1), writeDraft(LayerDraft(.08f, .1f, 1f, headline)), layers.size)
+        val layer = LayerEntity(UUID.randomUUID().toString(), p.id, "text", "Text " + (layers.count { it.layerType == "text" } + 1), writeDraft(LayerDraft(.08f, .1f, 1f, 0f, headline)), layers.size)
         dao.upsertLayer(layer); selectedLayerId = layer.id
     } }; textDialog = false }) { Text("Add") } }, dismissButton = { TextButton(onClick = { textDialog = false }) { Text("Cancel") } })
 }
