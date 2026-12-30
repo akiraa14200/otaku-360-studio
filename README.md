@@ -19,3 +19,5 @@ Import this GitHub repository into Vercel. No build command or environment varia
 
 ## Privacy
 Artwork is processed in the browser and is not uploaded to a server.
+
+Mobile 4:5 layout overflow fix included.
