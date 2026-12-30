@@ -5,6 +5,8 @@ function applyFrame(im,state){if(!state.baseWidth||!state.baseHeight)return;im.s
 function applyImage(i){applyFrame($("pImage"+i),imageState[i])}
 function setLayout(which){activeLayout=which;document.querySelectorAll(".layout-tab").forEach(b=>b.classList.toggle("active",b.dataset.layout===which));$("weeklyControls").hidden=which!=="weekly";$("dailyControls").hidden=which!=="daily";$("paper").hidden=which!=="weekly";$("dailyPaper").hidden=which!=="daily";document.querySelector(".preview-head h1").innerHTML="OTAKU 360 <i>·</i> "+(which==="daily"?"DAILY POSTER":"WEEKLY FRONT PAGE");document.querySelector(".preview-head small").textContent=which==="daily"?"4:5 DAILY FORMAT":"4:5 WEEKLY FORMAT"}
 document.querySelectorAll(".layout-tab").forEach(b=>b.addEventListener("click",()=>setLayout(b.dataset.layout)));
+// Initialize the edition panels explicitly so the Daily canvas is available after page load.
+setLayout("weekly");
 const dailyPairs=[["dailyDateInput","dailyDate"],["dailyCategoryInput","dailyCategory"],["dailyTagInput","dailyTag"],["dailyTitleInput","dailyTitle"],["dailySummaryInput","dailySummary"],["dailyDetailInput","dailyDetail"],["dailyFooterInput","dailyFooter"]];
 dailyPairs.forEach(([a,b])=>$(a).addEventListener("input",()=>$(b).textContent=$(a).value));
 const dailyState={zoom:1,x:0,y:0,baseWidth:0,baseHeight:0};function applyDailyImage(){applyFrame($("dailyImage"),dailyState)}
