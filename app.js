@@ -3,8 +3,9 @@ const $=id=>document.getElementById(id);const ids=["edition","date","mainTag","m
 let weeklyPreset="classic",weeklyVisible=[true,true,true];
 function weeklyFontFamily(){return $("weeklyFont").value==="barlow"?"'Barlow Condensed'":$("weeklyFont").value==="serif"?"Georgia":"'Archivo Black"}
 function applyWeeklyPreset(){const p=$("paper");["cinema","swiss","manga","noir","neotokyo"].forEach(n=>p.classList.toggle("weekly-"+n,weeklyPreset===n));p.style.setProperty("--weekly-accent",$("weeklyAccent").value);p.style.setProperty("--weekly-ink",$("weeklyInk").value);p.style.setProperty("--weekly-font",weeklyFontFamily());}
+applyWeeklyPreset();
 function exportWeeklyPreset(){
- const W=1200,H=Math.round(W/ratioValue(pageRatios.weekly)),S=H/1500,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d"),sc=v=>v*S,accent=$("weeklyAccent").value,ink=$("weeklyInk").value;
+ const W=1200,H=Math.round(W/ratioValue(pageRatios.weekly)),S=Math.min(W/1200,H/1500),c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d"),sc=v=>v*S,accent=$("weeklyAccent").value,ink=$("weeklyInk").value;x.setTransform(S,0,0,S,(W-1200*S)/2,(H-1500*S)/2);
  const vals=[$("mainTitle").value,$("title1").value,$("title2").value],summaries=[$("mainSummary").value,$("body1").value,$("body2").value],details=[$("mainBody").value,"",""],tags=[$("mainTag").value,"STORY 02","STORY 03"];
  function img(i,px,py,pw,ph){const im=$("pImage"+i),st=imageState[i];if(!weeklyVisible[i]||!im.complete||!im.naturalWidth)return;x.save();x.beginPath();x.rect(px,py,pw,ph);x.clip();const z=Math.max(pw/im.naturalWidth,ph/im.naturalHeight)*st.zoom,dw=im.naturalWidth*z,dh=im.naturalHeight*z;x.drawImage(im,px+(pw-dw)/2+st.x*W/760,py+(ph-dh)/2+st.y*W/760,dw,dh);x.restore()}
  function block(str,px,py,max,font,color,line,limit=5){x.font=font;x.fillStyle=color;const a=wrap(x,String(str||"").toUpperCase(),max).slice(0,limit);a.forEach((t,i)=>x.fillText(t,px,py+i*line));return py+a.length*line}
@@ -35,7 +36,7 @@ $("weeklyPreset").addEventListener("change",e=>{weeklyPreset=e.target.value;appl
 
 $("weeklyRatio").addEventListener("change",e=>{pageRatios.weekly=e.target.value;applyRatio("weekly")});$("dailyRatio").addEventListener("change",e=>{pageRatios.daily=e.target.value;applyRatio("daily")});
 // Initialize the edition panels explicitly so the Daily canvas is available after page load.
-setLayout("weekly");applyWeeklyPreset();$("posterHeadlineSource").textContent=$("dailyTitleInput").value;$("posterHeadline").textContent=$("dailyTitleInput").value;$("posterSubline").textContent=$("dailySummaryInput").value;applyDailyPreset();
+setLayout("weekly");$("posterHeadlineSource").textContent=$("dailyTitleInput").value;$("posterHeadline").textContent=$("dailyTitleInput").value;$("posterSubline").textContent=$("dailySummaryInput").value;applyDailyPreset();
 const dailyPairs=[["dailyDateInput","dailyDate"],["dailyCategoryInput","dailyCategory"],["dailyTagInput","dailyTag"],["dailyTitleInput","dailyTitle"],["dailySummaryInput","dailySummary"],["dailyDetailInput","dailyDetail"],["dailyFooterInput","dailyFooter"]];
 dailyPairs.forEach(([a,b])=>$(a).addEventListener("input",()=>$(b).textContent=$(a).value));$("dailyPreset").addEventListener("change",e=>{dailyPreset=e.target.value;applyDailyPreset()});["posterCredit","posterHighlightInput","posterTextColor","posterHighlightColor","posterAccentColor"].forEach(id=>$(id).addEventListener("input",applyDailyPreset));$("dailyTitleInput").addEventListener("input",()=>{$("posterHeadlineSource").textContent=$("dailyTitleInput").value;$("posterHeadline").textContent=$("dailyTitleInput").value});$("dailySummaryInput").addEventListener("input",()=>{$("posterSubline").textContent=$("dailySummaryInput").value});
 const dailyState={zoom:1,x:0,y:0,baseWidth:0,baseHeight:0};function applyDailyImage(){applyFrame($("dailyImage"),dailyState)}
