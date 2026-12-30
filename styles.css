@@ -167,3 +167,80 @@
 .daily-paper.luxe-preset .daily-meta{border-color:#c8a96a}
 .daily-paper.luxe-preset .daily-meta b{color:#f4efe5}
 .daily-paper.neotokyo-preset .daily-image-credit,.daily-paper.swiss-preset .daily-image-credit,.daily-paper.luxe-preset .daily-image-credit{display:none}
+
+
+/* Weekly editorial preset system — independent layouts and responsive type */
+#paper{--weekly-accent:#2857c7;--weekly-ink:#111216;--weekly-font:"Archivo Black"}
+#paper .edition b:first-child,#paper .tag{color:var(--weekly-accent)}
+#paper .masthead,#paper .lead-copy h2{font-family:var(--weekly-font)}
+.weekly-style-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.weekly-style-tools label:last-child{grid-column:1/-1}
+.weekly-style-tools input[type=color]{height:36px;padding:3px}.weekly-visibility{display:flex;gap:12px;flex-wrap:wrap}.weekly-visibility label{display:flex;align-items:center;gap:6px;font-size:11px;color:#cbd2d9}.weekly-visibility input{accent-color:#67d7ee}
+#paper.weekly-cinema,#paper.weekly-swiss,#paper.weekly-manga,#paper.weekly-noir,#paper.weekly-neotokyo{position:relative;padding:0;border:0}
+#paper.weekly-cinema{background:#10141d;color:#f4f2ec;padding:3% 5%}
+#paper.weekly-cinema .edition{border-color:#657080;color:#d9e0e9}
+#paper.weekly-cinema .masthead{font-size:clamp(34px,7vw,82px);margin:2% 0}
+#paper.weekly-cinema .strap{color:#9caabd}
+#paper.weekly-cinema .lead{position:relative;display:block;height:57%;flex:none}
+#paper.weekly-cinema .lead-image{position:absolute;inset:0}
+#paper.weekly-cinema .lead-copy{position:absolute;inset:48% 0 0;padding:5%;background:linear-gradient(0deg,#10141d 0%,#10141ddd 65%,transparent 100%);color:#fff;display:flex;flex-direction:column;justify-content:flex-end}
+#paper.weekly-cinema .lead-copy .tag{color:var(--weekly-accent)}
+#paper.weekly-cinema .lead-copy h2{font:900 clamp(28px,6vw,66px)/.92 "Barlow Condensed";margin:2% 0}
+#paper.weekly-cinema .lead-copy h3{color:#d8e0e8}
+#paper.weekly-cinema .lead-copy p{display:none}
+#paper.weekly-cinema .lower-rule{margin:2% 0}
+#paper.weekly-cinema .secondary{gap:3%}
+#paper.weekly-cinema .story{border:1px solid #45505e;padding:2%}
+#paper.weekly-cinema .story-image{height:45%}
+#paper.weekly-cinema .story h3{color:#fff}
+#paper.weekly-cinema .story p{color:#aab6c4}
+#paper.weekly-swiss{background:#f4f3ef;color:#171717;padding:3.5% 4%}
+#paper.weekly-swiss .edition{border-color:#171717}
+#paper.weekly-swiss .masthead{font-size:clamp(42px,8vw,94px)}
+#paper.weekly-swiss .lead{grid-template-columns:52% 1fr;gap:4%;height:56%}
+#paper.weekly-swiss .lead-copy h2{font-size:clamp(25px,5vw,57px);line-height:.94}
+#paper.weekly-swiss .lower-rule{background:#e33d32;height:5px}
+#paper.weekly-swiss .story{border-right:2px solid #171717;padding-right:3%}
+#paper.weekly-swiss .story:last-child{border:0}
+#paper.weekly-manga{background:#fffaf2;color:#171717;padding:3.5% 4%}
+#paper.weekly-manga .edition{border-color:#d8322f}
+#paper.weekly-manga .edition b:first-child,#paper.weekly-manga .tag{color:#d8322f}
+#paper.weekly-manga .masthead{font-size:clamp(42px,8vw,94px)}
+#paper.weekly-manga .lead{display:flex;flex-direction:column;gap:2%;height:59%}
+#paper.weekly-manga .lead-image{flex:0 0 57%}
+#paper.weekly-manga .lead-copy{display:grid;grid-template-columns:1fr 1fr;column-gap:3%;align-content:start}
+#paper.weekly-manga .lead-copy .tag{grid-column:1/-1}
+#paper.weekly-manga .lead-copy h2{grid-column:1/-1;font:900 clamp(28px,5.7vw,65px)/.9 "Barlow Condensed";margin:1% 0}
+#paper.weekly-manga .lead-copy h3{font-size:clamp(9px,1.5vw,15px);margin:0}
+#paper.weekly-manga .lead-copy p{font-size:clamp(8px,1.2vw,12px)}
+#paper.weekly-manga .lower-rule{background:#d8322f;height:4px}
+#paper.weekly-manga .story{border:1px solid #d8cfc0;padding:2%}
+#paper.weekly-manga .story-image{height:40%}
+#paper.weekly-noir{background:#171512;color:#f4efe5;padding:4% 5%}
+#paper.weekly-noir:after{content:"";position:absolute;inset:2.5%;border:1px solid #c8a96a;pointer-events:none}
+#paper.weekly-noir .edition{border-color:#c8a96a}
+#paper.weekly-noir .edition b:first-child,#paper.weekly-noir .tag{color:#c8a96a}
+#paper.weekly-noir .masthead{font:900 clamp(38px,7.6vw,88px)/.95 Georgia,serif;letter-spacing:-.06em}
+#paper.weekly-noir .lead{grid-template-columns:1fr 1.05fr;gap:4%;height:58%}
+#paper.weekly-noir .lead-image{grid-column:2;grid-row:1}
+#paper.weekly-noir .lead-copy{grid-column:1;grid-row:1}
+#paper.weekly-noir .lead-copy h2{font:900 clamp(24px,4.8vw,54px)/.98 Georgia,serif;letter-spacing:-.04em}
+#paper.weekly-noir .lead-copy h3{font-family:Georgia,serif;color:#e2d8c7}
+#paper.weekly-noir .lead-copy p,#paper.weekly-noir .story p{color:#bdb5a8}
+#paper.weekly-noir .lower-rule{background:#c8a96a}
+#paper.weekly-noir .story{border-color:#806b44}
+#paper.weekly-neotokyo{background:#090d18;color:#f6f7fb;padding:3.5% 4%}
+#paper.weekly-neotokyo .edition{border-color:#fa4778}
+#paper.weekly-neotokyo .edition b:first-child,#paper.weekly-neotokyo .tag{color:#7de8ff}
+#paper.weekly-neotokyo .masthead{font-size:clamp(42px,8vw,94px)}
+#paper.weekly-neotokyo .strap{color:#a6b8ca}
+#paper.weekly-neotokyo .lead{display:flex;flex-direction:column;gap:2%;height:58%}
+#paper.weekly-neotokyo .lead-image{flex:0 0 58%}
+#paper.weekly-neotokyo .lead-copy{display:grid;grid-template-columns:1fr 1fr;column-gap:3%}
+#paper.weekly-neotokyo .lead-copy .tag,#paper.weekly-neotokyo .lead-copy h2{grid-column:1/-1}
+#paper.weekly-neotokyo .lead-copy h2{font:900 clamp(28px,5.7vw,65px)/.9 "Barlow Condensed"}
+#paper.weekly-neotokyo .lead-copy h3{color:#7de8ff}
+#paper.weekly-neotokyo .lead-copy p,#paper.weekly-neotokyo .story p{color:#b9c3d7}
+#paper.weekly-neotokyo .lower-rule{background:#fa4778;height:4px}
+#paper.weekly-neotokyo .story{border:1px solid #fa4778;padding:2%}
+#paper.weekly-neotokyo .story h3{color:#fff}
+@media(max-width:760px){#paper.weekly-cinema .lead-copy h2,#paper.weekly-manga .lead-copy h2,#paper.weekly-neotokyo .lead-copy h2{font-size:clamp(20px,5.7vw,38px)}#paper.weekly-noir .lead-copy h2{font-size:clamp(19px,4.8vw,32px)}.weekly-style-tools{grid-template-columns:1fr 1fr}}
