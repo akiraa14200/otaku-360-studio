@@ -380,45 +380,83 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
             }
         }
     }
-    if (presetDialog) AlertDialog(onDismissRequest = { presetDialog = false }, title = { Text("Daily presets") }, text = { LazyColumn { items(dailyPresets) { p -> TextButton(onClick = {
-                selectedPreset = p
-                fullBleedTemplate = p.startsWith("Nia Liston")
-                presetDialog = false
-                scope.launch {
-                    val activePage = page ?: return@launch
-                    val existing = dao.getLayersOnce(activePage.id)
-                    existing.forEach { layer ->
-                        if (layer.layerType == "text") {
-                            val role = when {
-                                layer.name.contains("headline", true) || layer.name.contains("title", true) -> "headline"
-                                layer.name.contains("highlight", true) || layer.name.contains("subheading", true) -> "highlight"
-                                layer.name.contains("body", true) || layer.name.contains("summary", true) -> "body"
-                                layer.name.contains("source", true) || layer.name.contains("footer", true) -> "footer"
-                                else -> "other"
+    if (presetDialog) AlertDialog(
+        onDismissRequest = { presetDialog = false },
+        title = { Text("Daily layouts") },
+        text = {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                items(dailyPresets) { preset ->
+                    TextButton(
+                        onClick = {
+                            selectedPreset = preset
+                            fullBleedTemplate = preset.startsWith("Nia Liston")
+                            presetDialog = false
+                            scope.launch {
+                                val activePage = page ?: return@launch
+                                val existing = dao.getLayersOnce(activePage.id)
+                                val roles = existing.filter { it.layerType == "text" }.associateBy { layer ->
+                                    when {
+                                        layer.name.contains("headline", true) || layer.name.contains("title", true) -> "headline"
+                                        layer.name.contains("highlight", true) || layer.name.contains("subheading", true) -> "highlight"
+                                        layer.name.contains("body", true) || layer.name.contains("summary", true) -> "body"
+                                        layer.name.contains("source", true) || layer.name.contains("footer", true) -> "footer"
+                                        else -> "other"
+                                    }
+                                }
+                                val presetIndex = dailyPresets.indexOf(preset).coerceAtLeast(0)
+                                val gradientForPreset = when (preset) {
+                                    "Pastel" -> 1
+                                    "Manga Focus", "Darkroom", "Archive" -> 0
+                                    "Anime Update", "Spotlight" -> 2
+                                    "Timeline" -> 4
+                                    "Poster" -> 3
+                                    else -> presetIndex % dailyGradients.size
+                                }
+                                gradientIndex = gradientForPreset
+                                dao.upsertLayer(LayerEntity("background-" + activePage.id, activePage.id, "background", "Background", gradientForPreset.toString(), -1))
+                                val isFullBleed = preset.startsWith("Nia Liston")
+                                val specs = if (isFullBleed) listOf(
+                                    Triple("headline", .07f, .65f), Triple("highlight", .08f, .79f),
+                                    Triple("body", .10f, .91f), Triple("footer", .32f, .59f)
+                                ) else when (preset) {
+                                    "Minimal" -> listOf(Triple("headline", .08f, .34f), Triple("highlight", .08f, .53f), Triple("body", .08f, .68f), Triple("footer", .08f, .91f))
+                                    "Timeline" -> listOf(Triple("headline", .08f, .12f), Triple("highlight", .08f, .35f), Triple("body", .08f, .53f), Triple("footer", .08f, .88f))
+                                    "Typography" -> listOf(Triple("headline", .07f, .30f), Triple("highlight", .07f, .56f), Triple("body", .07f, .72f), Triple("footer", .07f, .91f))
+                                    "Manga Focus", "Poster", "Spotlight" -> listOf(Triple("headline", .08f, .58f), Triple("highlight", .08f, .74f), Triple("body", .08f, .84f), Triple("footer", .08f, .94f))
+                                    else -> listOf(Triple("headline", .08f, .28f), Triple("highlight", .08f, .52f), Triple("body", .08f, .68f), Triple("footer", .08f, .90f))
+                                }
+                                val defaults = mapOf(
+                                    "headline" to "YOUR HEADLINE HERE",
+                                    "highlight" to "A STORY WORTH DISCOVERING",
+                                    "body" to "Add your story summary and key details here.",
+                                    "footer" to "OTAKU NEWSROOM  ·  RYKO"
+                                )
+                                specs.forEach { (role, x, y) ->
+                                    val layer = roles[role]
+                                    val size = when (role) { "headline" -> if (preset == "Typography" || preset == "Poster") 42f else 34f; "highlight" -> 21f; "body" -> 15f; else -> 10f }
+                                    val color = if (role == "highlight") 0xFFFFD166 else 0xFFFFFFFF
+                                    if (layer != null) {
+                                        val draft = readDraft(layer.payload)
+                                        val next = draft.copy(x = x, y = y, fontSize = size, fontWeight = if (role == "headline") 900 else draft.fontWeight, textColor = color, textAlign = if (preset == "Spotlight" || preset == "Poster" || isFullBleed) "center" else "left")
+                                        dao.upsertLayer(layer.copy(payload = writeDraft(next)))
+                                    } else {
+                                        val draft = LayerDraft(x, y, 1f, defaults.getValue(role), size, if (role == "headline") 900 else 700, textColor = color, textAlign = if (preset == "Spotlight" || preset == "Poster" || isFullBleed) "center" else "left")
+                                        dao.upsertLayer(LayerEntity(UUID.randomUUID().toString(), activePage.id, "text", role.replaceFirstChar { it.uppercase() }, writeDraft(draft), existing.size + specs.indexOfFirst { it.first == role }))
+                                    }
+                                }
+                                existing.filter { it.layerType == "image" }.forEach { layer ->
+                                    val draft = readDraft(layer.payload)
+                                    if (isFullBleed) dao.upsertLayer(layer.copy(payload = writeDraft(draft.copy(x = 0f, y = 0f, scale = 1f))))
+                                }
                             }
-                            val d = readDraft(layer.payload)
-                            val next = if (fullBleedTemplate) when(role) {
-                                "headline" -> d.copy(x=.07f,y=.65f,fontSize=43f,fontWeight=900,textAlign="center")
-                                "highlight" -> d.copy(x=.08f,y=.79f,fontSize=38f,fontWeight=900,textColor=0xFFFFC928,textAlign="center")
-                                "body" -> d.copy(x=.1f,y=.91f,fontSize=13f,textAlign="center")
-                                "footer" -> d.copy(x=.32f,y=.59f,fontSize=12f,textAlign="center")
-                                else -> d
-                            } else when(role) {
-                                "headline" -> d.copy(x=.08f,y=.28f,fontSize=34f)
-                                "highlight" -> d.copy(x=.08f,y=.52f,fontSize=22f,textColor=0xFFFFD166)
-                                "body" -> d.copy(x=.08f,y=.68f,fontSize=16f)
-                                "footer" -> d.copy(x=.08f,y=.9f,fontSize=11f)
-                                else -> d
-                            }
-                            dao.upsertLayer(layer.copy(payload=writeDraft(next)))
-                        }
-                        if (fullBleedTemplate && layer.layerType == "image") {
-                            val d = readDraft(layer.payload)
-                            dao.upsertLayer(layer.copy(payload=writeDraft(d.copy(x=0f,y=0f,scale=1f))))
-                        }
-                    }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(preset) }
                 }
-            }, modifier = Modifier.fillMaxWidth()) { Text(p) } } } }, confirmButton = { TextButton(onClick = { presetDialog = false }) { Text("Close") } })
+            }
+        },
+        confirmButton = { TextButton(onClick = { presetDialog = false }) { Text("Close") } }
+    )
     if (ratioDialog) AlertDialog(onDismissRequest = { ratioDialog = false }, title = { Text("Page ratio") }, text = { Column { listOf("3:4" to (1080 to 1440), "4:5" to (1080 to 1350), "1:1" to (1080 to 1080), "9:16" to (1080 to 1920), "16:9" to (1920 to 1080)).forEach { (label, size) -> TextButton(onClick = { scope.launch { page?.let { dao.upsertPage(it.copy(width = size.first, height = size.second)) } }; ratioDialog = false }) { Text(label + " · " + size.first + " × " + size.second) } } } }, confirmButton = { TextButton(onClick = { ratioDialog = false }) { Text("Close") } })
     if (gradientDialog) AlertDialog(onDismissRequest = { gradientDialog = false }, title = { Text("Canvas gradients") }, text = { Column { dailyGradients.forEachIndexed { index, item -> TextButton(onClick = { gradientIndex = index; gradientDialog = false; scope.launch { page?.let { p -> dao.upsertLayer(LayerEntity("background-" + p.id, p.id, "background", "Background", index.toString(), -1)) } } }) { Box(Modifier.size(24.dp).background(Brush.linearGradient(item.second), RoundedCornerShape(5.dp))); Spacer(Modifier.width(10.dp)); Text(item.first) } } } }, confirmButton = { TextButton(onClick = { gradientDialog = false }) { Text("Close") } })
     if (editTextDialog && selected != null && selectedDraft != null) AlertDialog(
