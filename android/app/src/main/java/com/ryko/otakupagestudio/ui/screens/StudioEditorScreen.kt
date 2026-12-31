@@ -374,7 +374,7 @@ private fun ZoomableStudioImage(
             url = url,
             contentDescription = contentDescription,
             modifier = Modifier.fillMaxSize(),
-            contentScale = androidx.compose.ui.layout.ContentScale.Fit
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop
         )
     }
 }
