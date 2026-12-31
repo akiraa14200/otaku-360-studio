@@ -249,6 +249,12 @@ fun StudioEditorScreen(projectId:String,onBack:()->Unit){
     Row(Modifier.fillMaxWidth().padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically) {
      Text(active.name,Modifier.weight(1f),maxLines=1)
      if(active.layerType=="text") TextButton(onClick={val d=decodeLayer(active.payload);editingLayerId=active.id;textValue=d.text;fontSizeValue=d.size.toString();colorValue="#"+java.lang.Long.toHexString(d.color).takeLast(6).uppercase();showText=true}){Text("Edit text")}
+     if(active.layerType=="image") {
+      val imageDraft=decodeLayer(active.payload)
+      TextButton(onClick={scope.launch{dao.upsertLayer(active.copy(payload=encodeLayer(imageDraft.x,imageDraft.y,(imageDraft.scale/1.25f).coerceAtLeast(1f),imageDraft.text,imageDraft.size,imageDraft.color,imageDraft.weight,imageDraft.family,imageDraft.letterSpacing,imageDraft.lineSpacing,imageDraft.width,imageDraft.height,imageDraft.align,imageDraft.panX,imageDraft.panY)))}}){Text("−")}
+      TextButton(onClick={scope.launch{dao.upsertLayer(active.copy(payload=encodeLayer(imageDraft.x,imageDraft.y,(imageDraft.scale*1.25f).coerceAtMost(5f),imageDraft.text,imageDraft.size,imageDraft.color,imageDraft.weight,imageDraft.family,imageDraft.letterSpacing,imageDraft.lineSpacing,imageDraft.width,imageDraft.height,imageDraft.align,imageDraft.panX,imageDraft.panY)))}}){Text("+")}
+      TextButton(onClick={scope.launch{dao.upsertLayer(active.copy(payload=encodeLayer(imageDraft.x,imageDraft.y,1f,imageDraft.text,imageDraft.size,imageDraft.color,imageDraft.weight,imageDraft.family,imageDraft.letterSpacing,imageDraft.lineSpacing,imageDraft.width,imageDraft.height,imageDraft.align,0f,0f)))}}){Text("Fit")}
+     }
      TextButton(onClick={scope.launch { dao.upsertLayer(active.copy(isLocked=!active.isLocked)) }}) { Text(if(active.isLocked) "Unlock" else "Lock") }
      TextButton(onClick={scope.launch { dao.deleteLayer(active.id); selectedId=null }}) { Text("Delete") }
      TextButton(onClick={selectedId=null}) { Text("Done") }
