@@ -94,7 +94,7 @@ private fun textPlacements(t:StudioTemplate,light:Boolean):List<TextPlacement>{
  "daily_paper"->listOf(p("highlight",.07f,.055f,.86f,11f,accent,900),p("headline",.07f,.60f,.86f,34f,ink,900),p("body",.07f,.77f,.85f,15f,0xFF555555,500),p("footer",.07f,.95f,.86f,9f,0xFF444444,800))
  "daily_signal"->listOf(p("highlight",.07f,.67f,.86f,12f,accent,900),p("headline",.07f,.72f,.86f,38f,ink,900),p("body",.07f,.87f,.84f,13f,0xFFB7C4D2,500),p("footer",.07f,.96f,.86f,9f,accent,800))
  "weekly_newspaper"->listOf(p("highlight",.06f,.045f,.88f,10f,accent,900),p("headline",.06f,.105f,.88f,32f,ink,900),p("body",.55f,.30f,.38f,14f,0xFF555555,500),p("footer",.06f,.94f,.88f,9f,0xFF444444,800))
- "weekly_spread"->listOf(p("highlight",.06f,.06f,.88f,11f,accent,900),p("headline",.06f,.13f,.88f,34f,ink,900),p("body",.06f,.72f,.88f,14f,0xFFD0D7DF,500),p("footer",.06f,.94f,.88f,9f,accent,800))
+ "weekly_spread"->listOf(p("highlight",.06f,.06f,.88f,11f,accent,900),p("headline",.06f,.13f,.88f,34f,ink,900),p("body",.06f,.89f,.88f,12f,0xFFD0D7DF,500),p("footer",.06f,.97f,.88f,8f,accent,800))
  "weekly_grid"->listOf(p("highlight",.06f,.05f,.88f,10f,accent,900),p("headline",.06f,.12f,.88f,30f,ink,900),p("body",.06f,.77f,.88f,13f,0xFF555555,500),p("footer",.06f,.95f,.88f,9f,0xFF444444,800))
  "weekly_night"->listOf(p("highlight",.06f,.06f,.88f,11f,accent,900),p("headline",.06f,.14f,.88f,34f,ink,900),p("body",.06f,.76f,.88f,14f,0xFFD0D7DF,500),p("footer",.06f,.95f,.88f,9f,accent,800))
  "weekly_digest"->listOf(p("highlight",.06f,.06f,.88f,11f,accent,900),p("headline",.06f,.14f,.88f,32f,ink,900),p("body",.06f,.76f,.88f,14f,0xFFF0DDE5,500),p("footer",.06f,.95f,.88f,9f,accent,800))
@@ -107,7 +107,7 @@ private fun textPlacements(t:StudioTemplate,light:Boolean):List<TextPlacement>{
 }
 private fun imagePlacements(layout:String,index:Int,count:Int):ImagePlacement=when(layout){
  "daily_hero","cover_hero","cover_cinematic","cover_neon","cover_noir"->ImagePlacement(0f,0f,1f,.68f)
- "daily_split"->ImagePlacement(if(index==0).07f else .07f,.12f,.42f,.70f)
+ "daily_split"->if(index==0)ImagePlacement(.07f,.12f,.42f,.70f)else ImagePlacement(.07f,.78f,.42f,.12f)
  "daily_panel"->ImagePlacement(.07f,.07f,.86f,.48f)
  "daily_paper"->ImagePlacement(.07f,.12f,.86f,.43f)
  "daily_signal"->ImagePlacement(.07f,.08f,.86f,.52f)
