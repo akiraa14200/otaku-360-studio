@@ -23,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -54,7 +56,11 @@ fun StudioNetworkImage(
     url: String,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    contentScale: ContentScale = ContentScale.Crop
+    contentScale: ContentScale = ContentScale.Crop,
+    imageScale: Float = 1f,
+    translationX: Float = 0f,
+    translationY: Float = 0f,
+    circular: Boolean = false
 ) {
     val context = LocalContext.current
     val normalizedUrl = remember(url) { normalizeStudioImageUrl(url) }
@@ -80,14 +86,14 @@ fun StudioNetworkImage(
 
     Box(
         modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(if (circular) CircleShape else RoundedCornerShape(8.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
         if (normalizedUrl.isNotBlank()) {
             AsyncImage(
                 model = request,
                 contentDescription = contentDescription,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = imageScale; scaleY = imageScale; this.translationX = translationX; this.translationY = translationY },
                 contentScale = contentScale,
                 onLoading = {
                     loading = true
