@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,6 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -41,12 +46,32 @@ private val dailyGradients = listOf(
     "Violet" to listOf(Color(0xFF312E81), Color(0xFF9333EA)),
     "Paper" to listOf(Color(0xFFF1E8D7), Color(0xFFB9A88D))
 )
-private data class LayerDraft(val x: Float, val y: Float, val scale: Float, val rotation: Float, val value: String)
+private data class LayerDraft(
+    val x: Float, val y: Float, val scale: Float, val rotation: Float, val value: String,
+    val fontSize: Float = 34f, val fontWeight: Int = 700, val fontFamily: String = "sans",
+    val textAlign: String = "left", val letterSpacing: Float = 0f, val lineHeight: Float = 1.12f,
+    val textColor: Long = 0xFFFFFFFF, val outlineWidth: Float = 0f, val outlineColor: Long = 0xFF111111,
+    val shadowEnabled: Boolean = false
+)
 private fun readDraft(raw: String): LayerDraft = try {
     val j = JSONObject(raw)
-    LayerDraft(j.optDouble("x", .08).toFloat(), j.optDouble("y", .1).toFloat(), j.optDouble("scale", 1.0).toFloat(), j.optDouble("rotation", 0.0).toFloat(), j.optString("value", raw))
+    LayerDraft(
+        j.optDouble("x", .08).toFloat(), j.optDouble("y", .1).toFloat(),
+        j.optDouble("scale", 1.0).toFloat(), j.optDouble("rotation", 0.0).toFloat(),
+        j.optString("value", raw), j.optDouble("fontSize", 34.0).toFloat(),
+        j.optInt("fontWeight", 700), j.optString("fontFamily", "sans"),
+        j.optString("textAlign", "left"), j.optDouble("letterSpacing", 0.0).toFloat(),
+        j.optDouble("lineHeight", 1.12).toFloat(), j.optLong("textColor", 0xFFFFFFFF),
+        j.optDouble("outlineWidth", 0.0).toFloat(), j.optLong("outlineColor", 0xFF111111),
+        j.optBoolean("shadowEnabled", false)
+    )
 } catch (_: Exception) { LayerDraft(.08f, .1f, 1f, 0f, raw) }
-private fun writeDraft(d: LayerDraft): String = JSONObject().put("x", d.x).put("y", d.y).put("scale", d.scale).put("rotation", d.rotation).put("value", d.value).toString()
+private fun writeDraft(d: LayerDraft): String = JSONObject()
+    .put("x", d.x).put("y", d.y).put("scale", d.scale).put("rotation", d.rotation).put("value", d.value)
+    .put("fontSize", d.fontSize).put("fontWeight", d.fontWeight).put("fontFamily", d.fontFamily)
+    .put("textAlign", d.textAlign).put("letterSpacing", d.letterSpacing).put("lineHeight", d.lineHeight)
+    .put("textColor", d.textColor).put("outlineWidth", d.outlineWidth).put("outlineColor", d.outlineColor)
+    .put("shadowEnabled", d.shadowEnabled).toString()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,6 +91,9 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
     var ratioDialog by remember { mutableStateOf(false) }
     var gradientDialog by remember { mutableStateOf(false) }
     var gradientIndex by remember { mutableIntStateOf(0) }
+    var viewportScale by remember { mutableFloatStateOf(1f) }
+    var viewportX by remember { mutableFloatStateOf(0f) }
+    var viewportY by remember { mutableFloatStateOf(0f) }
     val density = LocalDensity.current
     val page = pages.firstOrNull { it.id == pageId }
     LaunchedEffect(pages) { if (pageId == null || pages.none { it.id == pageId }) pageId = pages.firstOrNull()?.id }
@@ -101,7 +129,32 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
                     val canvasHeight = (canvasWidth * ((page?.height ?: 1350).toFloat() / (page?.width ?: 1080).toFloat())).coerceAtMost(500.dp)
                     val canvasWidthPx = with(density) { canvasWidth.toPx() }
                     val canvasHeightPx = with(density) { canvasHeight.toPx() }
-                    Box(Modifier.width(canvasWidth).height(canvasHeight).background(Brush.linearGradient(dailyGradients[gradientIndex].second), RoundedCornerShape(8.dp))) {
+                    Box(
+                        Modifier.width(canvasWidth).height(canvasHeight)
+                            .background(Brush.linearGradient(dailyGradients[gradientIndex].second), RoundedCornerShape(8.dp))
+                            .pointerInput(selectedLayerId, pageId) {
+                                detectTransformGestures { _, pan, zoom, rotation ->
+                                    val current = layers.firstOrNull { it.id == selectedLayerId && it.layerType == "text" }
+                                    if (current != null && !current.isLocked) {
+                                        val d = readDraft(current.payload)
+                                        val nx = (d.x + pan.x / (canvasWidthPx * viewportScale)).coerceIn(0f, .9f)
+                                        val ny = (d.y + pan.y / (canvasHeightPx * viewportScale)).coerceIn(0f, .95f)
+                                        scope.launch { dao.upsertLayer(current.copy(payload = writeDraft(d.copy(
+                                            x = nx, y = ny, scale = (d.scale * zoom).coerceIn(.25f, 4f),
+                                            rotation = (d.rotation + rotation).coerceIn(-360f, 360f)
+                                        )))) }
+                                    } else {
+                                        viewportScale = (viewportScale * zoom).coerceIn(.5f, 3f)
+                                        viewportX += pan.x
+                                        viewportY += pan.y
+                                    }
+                                }
+                            }
+                    ) {
+                      Box(Modifier.fillMaxSize().graphicsLayer {
+                          scaleX = viewportScale; scaleY = viewportScale
+                          translationX = viewportX; translationY = viewportY
+                      }) {
                         layers.filter { it.isVisible && it.layerType != "background" }.forEach { layer ->
                             val draft = readDraft(layer.payload)
                             val isSelected = layer.id == selectedLayerId
@@ -125,18 +178,45 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
                                 if (layer.layerType == "image") {
                                     AsyncImage(model = draft.value, contentDescription = layer.name, modifier = Modifier.width((canvasWidth * .42f * draft.scale).coerceIn(64.dp, canvasWidth * .82f)).height((canvasWidth * .5f * draft.scale).coerceIn(72.dp, canvasWidth)))
                                 } else {
-                                    Text(draft.value, color = if (gradientIndex == 5) Color(0xFF28231D) else Color.White, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.width(canvasWidth * .78f))
+                                    Text(
+                                        draft.value,
+                                        color = Color(draft.textColor),
+                                        style = MaterialTheme.typography.headlineSmall.copy(
+                                            fontSize = draft.fontSize.sp,
+                                            fontWeight = FontWeight(draft.fontWeight.coerceIn(100, 900)),
+                                            fontFamily = when (draft.fontFamily) {
+                                                "serif" -> FontFamily.Serif
+                                                "mono" -> FontFamily.Monospace
+                                                else -> FontFamily.SansSerif
+                                            },
+                                            textAlign = when (draft.textAlign) {
+                                                "center" -> TextAlign.Center
+                                                "right" -> TextAlign.Right
+                                                else -> TextAlign.Left
+                                            },
+                                            letterSpacing = draft.letterSpacing.sp,
+                                            lineHeight = (draft.fontSize * draft.lineHeight).sp,
+                                            shadow = if (draft.shadowEnabled) androidx.compose.ui.graphics.Shadow(
+                                                color = Color.Black.copy(alpha = .65f),
+                                                offset = androidx.compose.ui.geometry.Offset(2f, 3f),
+                                                blurRadius = 8f
+                                            ) else null
+                                        ),
+                                        modifier = Modifier.width(canvasWidth * .78f)
+                                    )
                                 }
                             }
                         }
                         if (layers.none { it.layerType != "background" && it.isVisible }) {
                             Text("YOUR STORY STARTS HERE", color = Color.White, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.align(Alignment.Center).padding(24.dp))
                         }
+                      }
                     }
                 }
                 Text((page?.width ?: 1080).toString() + " × " + (page?.height ?: 1350) + " px · " + layers.size + " layers", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { viewportScale = 1f; viewportX = 0f; viewportY = 0f }) { Text("Fit view") }
                 Button(onClick = { textDialog = true }, modifier = Modifier.weight(1f)) { Text("+ Text") }
                 Button(onClick = { imagePicker.launch(arrayOf("image/*")) }, modifier = Modifier.weight(1f)) { Text("+ Image") }
                 FilledTonalButton(onClick = { gradientDialog = true }, modifier = Modifier.weight(1f)) { Text("Gradient") }
@@ -166,11 +246,64 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
             if (selected != null && selectedDraft != null) {
                 item { Card { Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Selected element", style = MaterialTheme.typography.titleSmall)
-                    Text("Scale: " + (selectedDraft.scale * 100).roundToInt() + "%")
-                    Text("Scale: " + (selectedDraft.scale * 100).roundToInt() + "%")
+                    Text("Object scale: " + (selectedDraft.scale * 100).roundToInt() + "%")
+                    Text("Canvas zoom: " + (viewportScale * 100).roundToInt() + "%")
                     Slider(value = selectedDraft.scale.coerceIn(.5f, 2.5f), onValueChange = { value -> scope.launch { dao.upsertLayer(selected.copy(payload = writeDraft(selectedDraft.copy(scale = value)))) } }, valueRange = .5f..2.5f)
                     Text("Rotation: " + selectedDraft.rotation.roundToInt() + "°")
                     Slider(value = selectedDraft.rotation.coerceIn(-180f, 180f), onValueChange = { value -> scope.launch { dao.upsertLayer(selected.copy(payload = writeDraft(selectedDraft.copy(rotation = value)))) } }, valueRange = -180f..180f)
+                    if (selected.layerType == "text") {
+                        Divider()
+                        Text("Typography", style = MaterialTheme.typography.titleSmall)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Font size", Modifier.weight(1f))
+                            Text(selectedDraft.fontSize.roundToInt().toString() + " sp")
+                        }
+                        Slider(value = selectedDraft.fontSize.coerceIn(12f, 96f), onValueChange = { v -> scope.launch {
+                            dao.upsertLayer(selected.copy(payload = writeDraft(selectedDraft.copy(fontSize = v))))
+                        } }, valueRange = 12f..96f)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("sans", "serif", "mono").forEach { family ->
+                                FilterChip(selected = selectedDraft.fontFamily == family, onClick = {
+                                    scope.launch { dao.upsertLayer(selected.copy(payload = writeDraft(selectedDraft.copy(fontFamily = family)))) }
+                                }, label = { Text(family.replaceFirstChar { it.uppercase() }) })
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(400, 500, 700, 900).forEach { weight ->
+                                FilterChip(selected = selectedDraft.fontWeight == weight, onClick = {
+                                    scope.launch { dao.upsertLayer(selected.copy(payload = writeDraft(selectedDraft.copy(fontWeight = weight)))) }
+                                }, label = { Text(weight.toString()) })
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("left", "center", "right").forEach { alignment ->
+                                FilterChip(selected = selectedDraft.textAlign == alignment, onClick = {
+                                    scope.launch { dao.upsertLayer(selected.copy(payload = writeDraft(selectedDraft.copy(textAlign = alignment)))) }
+                                }, label = { Text(alignment.replaceFirstChar { it.uppercase() }) })
+                            }
+                        }
+                        Text("Letter spacing: " + selectedDraft.letterSpacing.roundToInt() + " sp")
+                        Slider(value = selectedDraft.letterSpacing.coerceIn(-2f, 12f), onValueChange = { v -> scope.launch {
+                            dao.upsertLayer(selected.copy(payload = writeDraft(selectedDraft.copy(letterSpacing = v))))
+                        } }, valueRange = -2f..12f)
+                        Text("Line height: " + (selectedDraft.lineHeight * 100).roundToInt() + "%")
+                        Slider(value = selectedDraft.lineHeight.coerceIn(.8f, 2f), onValueChange = { v -> scope.launch {
+                            dao.upsertLayer(selected.copy(payload = writeDraft(selectedDraft.copy(lineHeight = v))))
+                        } }, valueRange = .8f..2f)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(0xFFFFFFFF, 0xFFFFD166, 0xFFFF6B6B, 0xFF8ED1FC, 0xFF171717).forEach { color ->
+                                FilterChip(selected = selectedDraft.textColor == color, onClick = {
+                                    scope.launch { dao.upsertLayer(selected.copy(payload = writeDraft(selectedDraft.copy(textColor = color)))) }
+                                }, label = { Box(Modifier.size(12.dp).background(Color(color), RoundedCornerShape(50))) })
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Shadow", Modifier.weight(1f))
+                            Switch(checked = selectedDraft.shadowEnabled, onCheckedChange = { enabled ->
+                                scope.launch { dao.upsertLayer(selected.copy(payload = writeDraft(selectedDraft.copy(shadowEnabled = enabled)))) }
+                            })
+                        }
+                    }
                     Row {
                         if (selected.layerType == "text") TextButton(onClick = { editedText = selectedDraft.value; editTextDialog = true }) { Text("Edit text") }
                         TextButton(onClick = { scope.launch { dao.upsertLayer(selected.copy(isVisible = !selected.isVisible)) } }) { Text(if (selected.isVisible) "Hide" else "Show") }
