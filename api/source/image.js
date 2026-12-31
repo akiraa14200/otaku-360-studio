@@ -76,7 +76,7 @@ module.exports=async function(req,res) {
       candidates.push(...srcsetCandidates(a.srcset||a["data-srcset"]));
     }
     const found=candidates.map(v=>safeImage(v,current.href))
-      .find(v=>v&&!/\.(?:svg)(?:$|\?)/i.test(v.pathname));
+      .find(Boolean);
     return res.status(200).json({image:found?.href||null});
   } catch {
     return res.status(200).json({image:null});
