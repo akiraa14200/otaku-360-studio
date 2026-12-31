@@ -28,7 +28,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.ryko.otakupagestudio.data.LayerEntity
 import com.ryko.otakupagestudio.data.PageEntity
 import com.ryko.otakupagestudio.data.StudioDatabase
@@ -37,7 +36,7 @@ import org.json.JSONObject
 import java.util.UUID
 import kotlin.math.roundToInt
 
-private val dailyPresets = listOf("Breaking", "Minimal", "Editorial", "Darkroom", "Pastel", "Manga Focus", "Anime Update", "Spotlight", "Timeline", "Poster", "Typography", "Archive")
+private val dailyPresets = listOf("Breaking", "Minimal", "Editorial", "Darkroom", "Pastel", "Manga Focus", "Anime Update", "Spotlight", "Timeline", "Poster", "Typography", "Archive", "Nia Liston · Airship")
 private val dailyGradients = listOf(
     "Midnight" to listOf(Color(0xFF111827), Color(0xFF374151)),
     "Sakura" to listOf(Color(0xFF4C1D3D), Color(0xFFE9A6B8)),
@@ -82,6 +81,7 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
     val pages by dao.observePages(projectId).collectAsState(initial = emptyList())
     var pageId by remember { mutableStateOf<String?>(null) }
     var selectedPreset by remember { mutableStateOf("Editorial") }
+    var fullBleedTemplate by remember { mutableStateOf(false) }
     var selectedLayerId by remember { mutableStateOf<String?>(null) }
     var headline by remember { mutableStateOf("Your headline here") }
     var textDialog by remember { mutableStateOf(false) }
@@ -176,7 +176,14 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
                                     .then(Modifier)
                             ) {
                                 if (layer.layerType == "image") {
-                                    AsyncImage(model = draft.value, contentDescription = layer.name, modifier = Modifier.width((canvasWidth * .42f * draft.scale).coerceIn(64.dp, canvasWidth * .82f)).height((canvasWidth * .5f * draft.scale).coerceIn(72.dp, canvasWidth)))
+                                    if (fullBleedTemplate) {
+                                        Box(Modifier.width(canvasWidth).height(canvasHeight)) {
+                                            StudioNetworkImage(draft.value, layer.name, Modifier.fillMaxSize(), androidx.compose.ui.layout.ContentScale.Crop)
+                                            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha=.15f), Color.Black.copy(alpha=.94f)))))
+                                        }
+                                    } else {
+                                        StudioNetworkImage(draft.value, layer.name, Modifier.width((canvasWidth*.42f*draft.scale).coerceIn(64.dp,canvasWidth*.82f)).height((canvasWidth*.5f*draft.scale).coerceIn(72.dp,canvasWidth)), androidx.compose.ui.layout.ContentScale.Crop)
+                                    }
                                 } else {
                                     Text(
                                         draft.value,
@@ -333,7 +340,45 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
             }
         }
     }
-    if (presetDialog) AlertDialog(onDismissRequest = { presetDialog = false }, title = { Text("Daily presets") }, text = { LazyColumn { items(dailyPresets) { p -> TextButton(onClick = { selectedPreset = p; presetDialog = false }, modifier = Modifier.fillMaxWidth()) { Text(p) } } } }, confirmButton = { TextButton(onClick = { presetDialog = false }) { Text("Close") } })
+    if (presetDialog) AlertDialog(onDismissRequest = { presetDialog = false }, title = { Text("Daily presets") }, text = { LazyColumn { items(dailyPresets) { p -> TextButton(onClick = {
+                selectedPreset = p
+                fullBleedTemplate = p.startsWith("Nia Liston")
+                presetDialog = false
+                scope.launch {
+                    val activePage = page ?: return@launch
+                    val existing = dao.getLayersOnce(activePage.id)
+                    existing.forEach { layer ->
+                        if (layer.layerType == "text") {
+                            val role = when {
+                                layer.name.contains("headline", true) || layer.name.contains("title", true) -> "headline"
+                                layer.name.contains("highlight", true) || layer.name.contains("subheading", true) -> "highlight"
+                                layer.name.contains("body", true) || layer.name.contains("summary", true) -> "body"
+                                layer.name.contains("source", true) || layer.name.contains("footer", true) -> "footer"
+                                else -> "other"
+                            }
+                            val d = readDraft(layer.payload)
+                            val next = if (fullBleedTemplate) when(role) {
+                                "headline" -> d.copy(x=.07f,y=.65f,fontSize=43f,fontWeight=900,textAlign="center")
+                                "highlight" -> d.copy(x=.08f,y=.79f,fontSize=38f,fontWeight=900,textColor=0xFFFFC928,textAlign="center")
+                                "body" -> d.copy(x=.1f,y=.91f,fontSize=13f,textAlign="center")
+                                "footer" -> d.copy(x=.32f,y=.59f,fontSize=12f,textAlign="center")
+                                else -> d
+                            } else when(role) {
+                                "headline" -> d.copy(x=.08f,y=.28f,fontSize=34f)
+                                "highlight" -> d.copy(x=.08f,y=.52f,fontSize=22f,textColor=0xFFFFD166)
+                                "body" -> d.copy(x=.08f,y=.68f,fontSize=16f)
+                                "footer" -> d.copy(x=.08f,y=.9f,fontSize=11f)
+                                else -> d
+                            }
+                            dao.upsertLayer(layer.copy(payload=writeDraft(next)))
+                        }
+                        if (fullBleedTemplate && layer.layerType == "image") {
+                            val d = readDraft(layer.payload)
+                            dao.upsertLayer(layer.copy(payload=writeDraft(d.copy(x=0f,y=0f,scale=1f))))
+                        }
+                    }
+                }
+            }, modifier = Modifier.fillMaxWidth()) { Text(p) } } } }, confirmButton = { TextButton(onClick = { presetDialog = false }) { Text("Close") } })
     if (ratioDialog) AlertDialog(onDismissRequest = { ratioDialog = false }, title = { Text("Page ratio") }, text = { Column { listOf("3:4" to (1080 to 1440), "4:5" to (1080 to 1350), "1:1" to (1080 to 1080), "9:16" to (1080 to 1920), "16:9" to (1920 to 1080)).forEach { (label, size) -> TextButton(onClick = { scope.launch { page?.let { dao.upsertPage(it.copy(width = size.first, height = size.second)) } }; ratioDialog = false }) { Text(label + " · " + size.first + " × " + size.second) } } } }, confirmButton = { TextButton(onClick = { ratioDialog = false }) { Text("Close") } })
     if (gradientDialog) AlertDialog(onDismissRequest = { gradientDialog = false }, title = { Text("Canvas gradients") }, text = { Column { dailyGradients.forEachIndexed { index, item -> TextButton(onClick = { gradientIndex = index; gradientDialog = false; scope.launch { page?.let { p -> dao.upsertLayer(LayerEntity("background-" + p.id, p.id, "background", "Background", index.toString(), -1)) } } }) { Box(Modifier.size(24.dp).background(Brush.linearGradient(item.second), RoundedCornerShape(5.dp))); Spacer(Modifier.width(10.dp)); Text(item.first) } } } }, confirmButton = { TextButton(onClick = { gradientDialog = false }) { Text("Close") } })
     if (editTextDialog && selected != null && selectedDraft != null) AlertDialog(
