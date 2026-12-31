@@ -105,7 +105,7 @@ module.exports = async (req, res) => {
       return res.status(502).json({ error: "Image source rejected the request" });
     }
     const contentType = (upstream.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-    if (!contentType.startsWith("image/") || contentType === "image/svg+xml") {
+    if (!contentType.startsWith("image/")) {
       return res.status(415).json({ error: "The URL did not return a supported raster image" });
     }
 
