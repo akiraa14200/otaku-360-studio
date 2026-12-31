@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -61,13 +62,13 @@ private val studioTemplates=listOf(
  StudioTemplate("Split Bulletin","Daily",listOf(Color(0xFF101820),Color(0xFF48C8DC)),"OTAKU 360 / BREAKING","THE NEXT ARC BEGINS","LATEST ANIME NEWS · RYKO","daily_split",0),
  StudioTemplate("Manga Panel","Daily",listOf(Color(0xFF171717),Color(0xFFFFD166)),"MANGA UPDATE","A NEW CHAPTER CHANGES EVERYTHING","MANGA · MANHWA · MANHUA","daily_panel",0),
  StudioTemplate("Paper Feature","Daily",paperPalette,"OTAKU 360 / ANIME NEWS","A STORY WORTH REMEMBERING","CULTURE · INDUSTRY · COMMUNITY","daily_paper",3),
- StudioTemplate("Signal Flash","Daily",listOf(Color(0xFF080D1C),Color(0xFF00D4FF)),"JUST ANNOUNCED","THE WAIT IS FINALLY OVER","OFFICIAL UPDATE · DETAILS INSIDE","daily_signal",4),
+ StudioTemplate("Signal Flash","Daily",listOf(Color(0xFF080D1C),Color(0xFF00D4FF)),"JUST ANNOUNCED","THE WAIT IS FINALLY OVER","OFFICIAL UPDATE · DETAILS INSIDE","daily_signal",6),
  StudioTemplate("The Weekly","Weekly",weeklyPalette,"OTAKU 360 · WEEKLY EDITION","THIS WEEK IN ANIME","NEWS · RELEASES · INDUSTRY","weekly_newspaper",3),
  StudioTemplate("Double Spread","Weekly",listOf(Color(0xFF101820),Color(0xFF36C5D8)),"THE OTAKU WEEKLY","FIVE STORIES THAT MATTER","WEEKLY ROUNDUP · RYKO","weekly_spread",0),
  StudioTemplate("Manga Ledger","Weekly",paperPalette,"MANGA DESK / WEEKLY","THE BIGGEST MANGA STORIES","MANGA · MANHWA · MANHUA","weekly_grid",3),
- StudioTemplate("Night Edition","Weekly",listOf(Color(0xFF090D18),Color(0xFF5B6EA6)),"WEEKLY SPECIAL REPORT","INSIDE THE ANIME INDUSTRY","ISSUE 01 · OTAKU 360","weekly_night",4),
+ StudioTemplate("Night Edition","Weekly",listOf(Color(0xFF090D18),Color(0xFF5B6EA6)),"WEEKLY SPECIAL REPORT","INSIDE THE ANIME INDUSTRY","ISSUE 01 · OTAKU 360","weekly_night",6),
  StudioTemplate("Culture Digest","Weekly",listOf(Color(0xFF34233B),Color(0xFFE2A7B8)),"CULTURE DIGEST","WHAT THE COMMUNITY IS READING","THE OTAKU EDIT","weekly_digest",1),
- StudioTemplate("Nia Liston","Cover",coverPalette,"@OTAKU360 · NEW VISUAL","NIA LISTON: THE MERCILESS MAIDEN","PART 2 · PREMIERE UPDATE","cover_hero",4),
+ StudioTemplate("Nia Liston","Cover",coverPalette,"@OTAKU360 · NEW VISUAL","NIA LISTON: THE MERCILESS MAIDEN","PART 2 · PREMIERE UPDATE","cover_hero",5),
  StudioTemplate("Cinematic Cover","Cover",listOf(Color(0xFF0A0D12),Color(0xFFB7C8D9)),"SPECIAL FEATURE","THE WORLD IS ABOUT TO CHANGE","OTAKU 360 · COVER STORY","cover_cinematic",0),
  StudioTemplate("Minimal Portrait","Cover",paperPalette,"OTAKU 360 / COVER STORY","A NEW ERA BEGINS","THE ANIME EDITION","cover_portrait",3),
  StudioTemplate("Neon Impact","Cover",listOf(Color(0xFF090914),Color(0xFF7C3AED)),"EXCLUSIVE / 2027","THE NEXT BIG THING","COVER FEATURE · RYKO","cover_neon",4),
@@ -179,7 +180,7 @@ fun StudioEditorScreen(projectId:String,onBack:()->Unit){
     val h=(w*((page?.height?:1350).toFloat()/(page?.width?:1080).toFloat())).coerceAtMost(maxHeight)
     Box(Modifier.width(w).height(h).onGloballyPositioned{val p=it.positionInRoot();canvasBounds=IntRect(p.x.toInt(),p.y.toInt(),p.x.toInt()+it.size.width,p.y.toInt()+it.size.height)}.background(Brush.linearGradient(listOf(Color(0xFF111827),Color(0xFF374151))),RoundedCornerShape(5.dp))){
      val bg=layers.firstOrNull{it.layerType=="background"}?.payload?.toIntOrNull()?:0
-     val palettes=listOf(listOf(Color(0xFF111827),Color(0xFF374151)),listOf(Color(0xFF4C1D3D),Color(0xFFE9A6B8)),listOf(Color(0xFF082F49),Color(0xFF0E7490)),listOf(Color(0xFFF1E8D7),Color(0xFFB9A88D)),listOf(Color(0xFF241044),Color(0xFF8B5CF6)))
+     val palettes=listOf(listOf(Color(0xFF111827),Color(0xFF374151)),listOf(Color(0xFF4C1D3D),Color(0xFFE9A6B8)),listOf(Color(0xFF082F49),Color(0xFF0E7490)),listOf(Color(0xFFF1E8D7),Color(0xFFB9A88D)),listOf(Color(0xFF241044),Color(0xFF8B5CF6)),listOf(Color(0xFF05080D),Color(0xFF202A35)),listOf(Color(0xFF07172B),Color(0xFF24527A)))
      Box(Modifier.fillMaxSize().background(Brush.linearGradient(palettes[bg.coerceIn(0,palettes.lastIndex)])))
      layers.filter{it.isVisible&&it.layerType!="background"}.forEach{layer->
       val d=decodeLayer(layer.payload);val chosen=layer.id==selectedId
@@ -216,7 +217,7 @@ fun StudioEditorScreen(projectId:String,onBack:()->Unit){
            onDragCancel = {
             val final = dragPositions[layer.id] ?: (startX to startY)
             scope.launch {
-             dao.upsertLayer(layer.copy(payload = encodeLayer(final.first, final.second, d.scale, d.text, d.size, d.color, d.weight, d.family, d.letterSpacing, d.lineSpacing)))
+             dao.upsertLayer(layer.copy(payload = encodeLayer(final.first, final.second, d.scale, d.text, d.size, d.color, d.weight, d.family, d.letterSpacing, d.lineSpacing, d.width, d.height, d.align)))
              dragPositions = dragPositions - layer.id
             }
            }
@@ -225,7 +226,7 @@ fun StudioEditorScreen(projectId:String,onBack:()->Unit){
         }
       ){
        if(layer.layerType=="image")ZoomableStudioImage(url=d.text,contentDescription=layer.name,modifier=Modifier.width((w*d.width).coerceAtLeast(48.dp)).height((h*d.height).coerceAtLeast(48.dp)))
-       else Text(d.text,color=Color(d.color),fontSize=(d.size*d.scale).sp,fontWeight=FontWeight(d.weight.coerceIn(100,900)),fontFamily=when(d.family){"serif"->FontFamily.Serif;"mono"->FontFamily.Monospace;"cursive"->FontFamily.Cursive;else->FontFamily.SansSerif},letterSpacing=d.letterSpacing.sp,lineHeight=(d.size*d.lineSpacing).sp,textAlign=when(d.align){"center"->TextAlign.Center;"right"->TextAlign.Right;else->TextAlign.Left},modifier=Modifier.width(w*d.width))
+       else Text(d.text,color=Color(d.color),fontSize=(d.size*d.scale).sp,fontWeight=FontWeight(d.weight.coerceIn(100,900)),fontFamily=when(d.family){"serif"->FontFamily.Serif;"mono"->FontFamily.Monospace;"cursive"->FontFamily.Cursive;else->FontFamily.SansSerif},letterSpacing=d.letterSpacing.sp,lineHeight=(d.size*d.lineSpacing).sp,textAlign=when(d.align){"center"->TextAlign.Center;"right"->TextAlign.Right;else->TextAlign.Left},modifier=Modifier.width(w*d.width),maxLines=if(d.size>=28f)3 else 5,overflow=TextOverflow.Ellipsis)
       }
      }
      if(layers.none{it.layerType!="background"&&it.isVisible})Text("Choose a template to start",Modifier.align(Alignment.Center),color=Color.White,fontWeight=FontWeight.Bold)
