@@ -11,7 +11,8 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import com.ryko.otakupagestudio.ui.screens.StudioEditorScreen
-import com.ryko.otakupagestudio.ui.screens.StudioHomeScreen\nimport com.ryko.otakupagestudio.ui.screens.SourceScreen
+import com.ryko.otakupagestudio.ui.screens.StudioHomeScreen
+import com.ryko.otakupagestudio.ui.screens.SourceScreen
 private data class Destination(val route:String,val label:String,val icon:androidx.compose.ui.graphics.vector.ImageVector)
 private val destinations=listOf(Destination("daily","Daily",Icons.Default.EditNote),Destination("weekly","Weekly",Icons.Default.ViewWeek),Destination("cover","Cover",Icons.Default.MenuBook),Destination("source","Source",Icons.Default.Explore),Destination("assets","Assets",Icons.Default.Collections),Destination("settings","Settings",Icons.Default.Settings))
 @Composable fun StudioNavigation(){
