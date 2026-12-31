@@ -440,7 +440,7 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
                                         val next = draft.copy(x = x, y = y, fontSize = size, fontWeight = if (role == "headline") 900 else draft.fontWeight, textColor = color, textAlign = if (preset == "Spotlight" || preset == "Poster" || isFullBleed) "center" else "left")
                                         dao.upsertLayer(layer.copy(payload = writeDraft(next)))
                                     } else {
-                                        val draft = LayerDraft(x, y, 1f, defaults.getValue(role), size, if (role == "headline") 900 else 700, textColor = color, textAlign = if (preset == "Spotlight" || preset == "Poster" || isFullBleed) "center" else "left")
+                                        val draft = LayerDraft(x, y, 1f, 0f, defaults.getValue(role), size, if (role == "headline") 900 else 700, textColor = color, textAlign = if (preset == "Spotlight" || preset == "Poster" || isFullBleed) "center" else "left")
                                         dao.upsertLayer(LayerEntity(UUID.randomUUID().toString(), activePage.id, "text", role.replaceFirstChar { it.uppercase() }, writeDraft(draft), existing.size + specs.indexOfFirst { it.first == role }))
                                     }
                                 }
