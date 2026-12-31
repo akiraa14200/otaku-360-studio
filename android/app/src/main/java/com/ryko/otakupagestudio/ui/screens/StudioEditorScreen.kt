@@ -129,7 +129,7 @@ private fun imagePlacements(layout:String,index:Int,count:Int):ImagePlacement=wh
  "cover_portrait"->ImagePlacement(.10f,.12f,.80f,.53f)
  else->ImagePlacement(.07f,.10f,.86f,.52f)
 }
-private data class EditorLayer(val x:Float,val y:Float,val scale:Float,val text:String,val size:Float,val color:Long,val weight:Int=800,val family:String="sans",val letterSpacing:Float=0f,val lineSpacing:Float=1.08f,val width:Float=.84f,val height:Float=.30f,val align:String="left")
+private data class EditorLayer(val x:Float,val y:Float,val scale:Float,val text:String,val size:Float,val color:Long,val weight:Int=800,val family:String="sans",val letterSpacing:Float=0f,val lineSpacing:Float=1.08f,val width:Float=.84f,val height:Float=.30f,val align:String="left",val panX:Float=0f,val panY:Float=0f)
 private fun encodeLayer(x:Float,y:Float,scale:Float,text:String,size:Float,color:Long,weight:Int=800,family:String="sans",letterSpacing:Float=0f,lineSpacing:Float=1.08f,width:Float=.84f,height:Float=.30f,align:String="left",panX:Float=0f,panY:Float=0f)=JSONObject().put("x",x).put("y",y).put("scale",scale).put("rotation",0).put("value",text).put("fontSize",size).put("fontWeight",weight).put("fontFamily",family).put("letterSpacing",letterSpacing).put("lineSpacing",lineSpacing).put("textColor",color).put("width",width).put("height",height).put("textAlign",align).put("panX",panX).put("panY",panY).toString()
 private fun decodeLayer(raw:String):EditorLayer=try{val j=JSONObject(raw);EditorLayer(j.optDouble("x",.08).toFloat(),j.optDouble("y",.1).toFloat(),j.optDouble("scale",1.0).toFloat(),j.optString("value",raw),j.optDouble("fontSize",32.0).toFloat(),j.optLong("textColor",0xFFFFFFFF),j.optInt("fontWeight",800),j.optString("fontFamily","sans"),j.optDouble("letterSpacing",0.0).toFloat(),j.optDouble("lineSpacing",1.08).toFloat(),j.optDouble("width",.84).toFloat(),j.optDouble("height",.30).toFloat(),j.optString("textAlign","left"),j.optDouble("panX",0.0).toFloat(),j.optDouble("panY",0.0).toFloat())}catch(_:Exception){EditorLayer(.08f,.1f,1f,raw,32f,0xFFFFFFFF)}
 @OptIn(ExperimentalMaterial3Api::class)
@@ -358,34 +358,55 @@ if(showTemplates) {
 private fun ZoomableStudioImage(
     url: String,
     contentDescription: String?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    zoom: Float = 1f,
+    panX: Float = 0f,
+    panY: Float = 0f,
+    circular: Boolean = false,
+    bottomGradient: Boolean = false,
+    onTransform: (Float, Float, Float) -> Unit = { _, _, _ -> }
 ) {
-    var zoom by remember(url) { mutableStateOf(1f) }
-    var panX by remember(url) { mutableStateOf(0f) }
-    var panY by remember(url) { mutableStateOf(0f) }
+    var liveZoom by remember(url) { mutableStateOf(zoom.coerceIn(1f, 5f)) }
+    var livePanX by remember(url) { mutableStateOf(panX) }
+    var livePanY by remember(url) { mutableStateOf(panY) }
+    LaunchedEffect(zoom, panX, panY) {
+        liveZoom = zoom.coerceIn(1f, 5f)
+        livePanX = panX
+        livePanY = panY
+    }
     Box(
         modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(if (circular) CircleShape else RoundedCornerShape(6.dp))
             .background(Color.Black.copy(alpha = 0.12f))
             .pointerInput(url) {
                 detectTransformGestures { _, pan, zoomChange, _ ->
-                    zoom = (zoom * zoomChange).coerceIn(1f, 5f)
-                    panX += pan.x
-                    panY += pan.y
+                    liveZoom = (liveZoom * zoomChange).coerceIn(1f, 5f)
+                    livePanX = (livePanX + pan.x).coerceIn(-size.width.toFloat() * 2f, size.width.toFloat() * 2f)
+                    livePanY = (livePanY + pan.y).coerceIn(-size.height.toFloat() * 2f, size.height.toFloat() * 2f)
+                    onTransform(liveZoom, livePanX, livePanY)
                 }
-            }
-            .graphicsLayer {
-                scaleX = zoom
-                scaleY = zoom
-                translationX = panX
-                translationY = panY
             }
     ) {
         StudioNetworkImage(
             url = url,
             contentDescription = contentDescription,
             modifier = Modifier.fillMaxSize(),
-            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            imageScale = liveZoom,
+            translationX = livePanX,
+            translationY = livePanY,
+            circular = circular
         )
+        if (bottomGradient) {
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        .42f to Color.Black.copy(alpha = .10f),
+                        1f to Color.Black.copy(alpha = .96f)
+                    )
+                )
+            )
+        }
     }
 }
