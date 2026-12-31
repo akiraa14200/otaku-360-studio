@@ -151,9 +151,10 @@ fun StudioEditorScreen(projectId:String,onBack:()->Unit){
  var showBackground by remember{mutableStateOf(false)}
  var pageTitle by remember{mutableStateOf("")}
  var projectName by remember{mutableStateOf("Studio project")}
+ var projectType by remember{mutableStateOf("daily")}
  val selected=layers.firstOrNull{it.id==selectedId}
  val imagePicker= rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->uri?.let{u->try{context.contentResolver.takePersistableUriPermission(u,android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)}catch(_:Exception){};scope.launch{page?.let{p->val l=LayerEntity(UUID.randomUUID().toString(),p.id,"image","Image",encodeLayer(.12f,.2f,1f,u.toString(),32f,0xFFFFFFFF),layers.size);dao.upsertLayer(l);selectedId=l.id}}}}
- LaunchedEffect(projectId){projectName=dao.getProject(projectId)?.name ?: "Studio project"}
+ LaunchedEffect(projectId){val project=dao.getProject(projectId);projectName=project?.name ?: "Studio project";projectType=project?.projectType ?: "daily"}
  Scaffold(topBar={TopAppBar(title={Column{Text(projectName,maxLines=1);Text(page?.title ?: "Editor",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}},navigationIcon={IconButton(onClick=onBack){Icon(Icons.Default.ArrowBack,"Back")}},actions={IconButton(onClick={showTemplates=true}){Icon(Icons.Default.DashboardCustomize,"Templates")};IconButton(onClick={showBackground=true}){Icon(Icons.Default.Palette,"Background")};IconButton(onClick={panel="layers"}){Icon(Icons.Default.Layers,"Layers")};IconButton(onClick={
   try{
    val bounds=canvasBounds
@@ -190,7 +191,7 @@ fun StudioEditorScreen(projectId:String,onBack:()->Unit){
         .then(if (chosen) Modifier.border(1.dp, Color(0xFFFFC857), RoundedCornerShape(3.dp)) else Modifier)
         .padding(5.dp)
         .pointerInput(layer.id, d.x, d.y) {
-         if (!layer.isLocked && layer.layerType != "image") {
+         if (!layer.isLocked) {
           var startX = d.x
           var startY = d.y
           detectDragGestures(
@@ -208,7 +209,7 @@ fun StudioEditorScreen(projectId:String,onBack:()->Unit){
            onDragEnd = {
             val final = dragPositions[layer.id] ?: (startX to startY)
             scope.launch {
-             dao.upsertLayer(layer.copy(payload = encodeLayer(final.first, final.second, d.scale, d.text, d.size, d.color, d.weight, d.family, d.letterSpacing, d.lineSpacing)))
+             dao.upsertLayer(layer.copy(payload = encodeLayer(final.first, final.second, d.scale, d.text, d.size, d.color, d.weight, d.family, d.letterSpacing, d.lineSpacing, d.width, d.height, d.align)))
              dragPositions = dragPositions - layer.id
             }
            },
@@ -223,8 +224,8 @@ fun StudioEditorScreen(projectId:String,onBack:()->Unit){
          }
         }
       ){
-       if(layer.layerType=="image")ZoomableStudioImage(url=d.text,contentDescription=layer.name,modifier=Modifier.width((w*.58f).coerceAtLeast(80.dp)).height((h*.3f).coerceAtLeast(90.dp)))
-       else Text(d.text,color=Color(d.color),fontSize=(d.size*d.scale).sp,fontWeight=FontWeight(d.weight.coerceIn(100,900)),fontFamily=when(d.family){"serif"->FontFamily.Serif;"mono"->FontFamily.Monospace;"cursive"->FontFamily.Cursive;else->FontFamily.SansSerif},letterSpacing=d.letterSpacing.sp,lineHeight=(d.size*d.lineSpacing).sp,modifier=Modifier.width(w*.84f))
+       if(layer.layerType=="image")ZoomableStudioImage(url=d.text,contentDescription=layer.name,modifier=Modifier.width((w*d.width).coerceAtLeast(48.dp)).height((h*d.height).coerceAtLeast(48.dp)))
+       else Text(d.text,color=Color(d.color),fontSize=(d.size*d.scale).sp,fontWeight=FontWeight(d.weight.coerceIn(100,900)),fontFamily=when(d.family){"serif"->FontFamily.Serif;"mono"->FontFamily.Monospace;"cursive"->FontFamily.Cursive;else->FontFamily.SansSerif},letterSpacing=d.letterSpacing.sp,lineHeight=(d.size*d.lineSpacing).sp,textAlign=when(d.align){"center"->TextAlign.Center;"right"->TextAlign.Right;else->TextAlign.Left},modifier=Modifier.width(w*d.width))
       }
      }
      if(layers.none{it.layerType!="background"&&it.isVisible})Text("Choose a template to start",Modifier.align(Alignment.Center),color=Color.White,fontWeight=FontWeight.Bold)
