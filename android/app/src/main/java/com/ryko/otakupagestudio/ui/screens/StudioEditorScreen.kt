@@ -37,7 +37,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import com.ryko.otakupagestudio.data.LayerEntity
 import com.ryko.otakupagestudio.data.PageEntity
 import com.ryko.otakupagestudio.data.StudioDatabase
@@ -127,8 +126,8 @@ fun StudioEditorScreen(projectId:String,onBack:()->Unit){
      layers.filter{it.isVisible&&it.layerType!="background"}.forEach{layer->
       val d=decodeLayer(layer.payload);val chosen=layer.id==selectedId
       val pos=dragPositions[layer.id]?: (d.x to d.y)
-      Box(Modifier.offset{IntOffset((pos.first*w.toPx()).roundToInt(),(pos.second*h.toPx()).roundToInt())}.clickable{selectedId=layer.id}.then(if(chosen)Modifier.border(1.dp,Color(0xFFFFC857),RoundedCornerShape(3.dp))else Modifier).padding(5.dp).pointerInput(layer.id,d.x,d.y){if(!layer.isLocked){var startX=d.x;var startY=d.y;detectDragGestures(onDragStart={startX=dragPositions[layer.id]?.first?:d.x;startY=dragPositions[layer.id]?.second?:d.y},onDrag={change,drag->change.consume();val current=dragPositions[layer.id]?: (startX to startY);val nx=(current.first+drag.x/w.toPx()).coerceIn(0f,.85f);val ny=(current.second+drag.y/h.toPx()).coerceIn(0f,.9f);dragPositions=dragPositions+(layer.id to (nx to ny))},onDragEnd={val final=dragPositions[layer.id]?: (startX to startY);scope.launch{dao.upsertLayer(layer.copy(payload=encodeLayer(final.first,final.second,d.scale,d.text,d.size,d.color,d.weight,d.family,d.letterSpacing,d.lineSpacing)));dragPositions=dragPositions-layer.id}},onDragCancel={val final=dragPositions[layer.id]?: (startX to startY);scope.launch{dao.upsertLayer(layer.copy(payload=encodeLayer(final.first,final.second,d.scale,d.text,d.size,d.color,d.weight,d.family,d.letterSpacing,d.lineSpacing)));dragPositions=dragPositions-layer.id}})}}){
-       if(layer.layerType=="image")AsyncImage(model=d.text,contentDescription=layer.name,modifier=Modifier.width((w*.58f).coerceAtLeast(80.dp)).height((h*.3f).coerceAtLeast(90.dp)))
+      Box(Modifier.offset{IntOffset((pos.first*w.toPx()).roundToInt(),(pos.second*h.toPx()).roundToInt())}.clickable{selectedId=layer.id}.then(if(chosen)Modifier.border(1.dp,Color(0xFFFFC857),RoundedCornerShape(3.dp))else Modifier).padding(5.dp).pointerInput(layer.id,d.x,d.y){if(!layer.isLocked && layer.layerType!="image"){var startX=d.x;var startY=d.y;detectDragGestures(onDragStart={startX=dragPositions[layer.id]?.first?:d.x;startY=dragPositions[layer.id]?.second?:d.y},onDrag={change,drag->change.consume();val current=dragPositions[layer.id]?: (startX to startY);val nx=(current.first+drag.x/w.toPx()).coerceIn(0f,.85f);val ny=(current.second+drag.y/h.toPx()).coerceIn(0f,.9f);dragPositions=dragPositions+(layer.id to (nx to ny))},onDragEnd={val final=dragPositions[layer.id]?: (startX to startY);scope.launch{dao.upsertLayer(layer.copy(payload=encodeLayer(final.first,final.second,d.scale,d.text,d.size,d.color,d.weight,d.family,d.letterSpacing,d.lineSpacing)));dragPositions=dragPositions-layer.id}},onDragCancel={val final=dragPositions[layer.id]?: (startX to startY);scope.launch{dao.upsertLayer(layer.copy(payload=encodeLayer(final.first,final.second,d.scale,d.text,d.size,d.color,d.weight,d.family,d.letterSpacing,d.lineSpacing)));dragPositions=dragPositions-layer.id}}}}){
+       if(layer.layerType=="image")ZoomableStudioImage(url=d.text,contentDescription=layer.name,modifier=Modifier.width((w*.58f).coerceAtLeast(80.dp)).height((h*.3f).coerceAtLeast(90.dp)))
        else Text(d.text,color=Color(d.color),fontSize=(d.size*d.scale).sp,fontWeight=FontWeight(d.weight.coerceIn(100,900)),fontFamily=when(d.family){"serif"->FontFamily.Serif;"mono"->FontFamily.Monospace;"cursive"->FontFamily.Cursive;else->FontFamily.SansSerif},letterSpacing=d.letterSpacing.sp,lineHeight=(d.size*d.lineSpacing).sp,modifier=Modifier.width(w*.84f))
       }
      }
@@ -231,4 +230,45 @@ fun StudioEditorScreen(projectId:String,onBack:()->Unit){
    confirmButton={TextButton(onClick={showBackground=false}) { Text("Close") }}
   )
  }
+}
+
+@Composable
+private fun ZoomableStudioImage(
+    url: String,
+    contentDescription: String?,
+    modifier: Modifier = Modifier
+) {
+    var zoom by remember(url) { mutableStateOf(1f) }
+    var panX by remember(url) { mutableStateOf(0f) }
+    var panY by remember(url) { mutableStateOf(0f) }
+    val transformState = androidx.compose.foundation.gestures.rememberTransformableState { zoomChange, panChange, _ ->
+        zoom = (zoom * zoomChange).coerceIn(1f, 5f)
+        panX += panChange.x
+        panY += panChange.y
+    }
+    Box(
+        modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color.Black.copy(alpha = 0.12f))
+            .pointerInput(url) {
+                detectTransformGestures { _, pan, zoomChange, _ ->
+                    zoom = (zoom * zoomChange).coerceIn(1f, 5f)
+                    panX += pan.x
+                    panY += pan.y
+                }
+            }
+            .graphicsLayer {
+                scaleX = zoom
+                scaleY = zoom
+                translationX = panX
+                translationY = panY
+            }
+    ) {
+        StudioNetworkImage(
+            url = url,
+            contentDescription = contentDescription,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit
+        )
+    }
 }
