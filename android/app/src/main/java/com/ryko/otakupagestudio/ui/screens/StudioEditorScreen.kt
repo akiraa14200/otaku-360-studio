@@ -71,6 +71,13 @@ fun StudioEditorScreen(projectId:String,onBack:()->Unit){
  var showTemplates by remember{mutableStateOf(false)}
  var showText by remember{mutableStateOf(false)}
  var textValue by remember{mutableStateOf("")}
+ var editingLayerId by remember{mutableStateOf<String?>(null)}
+ var fontSizeValue by remember{mutableStateOf("34")}
+ var colorValue by remember{mutableStateOf("#FFFFFF")}
+ var fontWeightValue by remember{mutableStateOf("800")}
+ var fontFamilyValue by remember{mutableStateOf("sans")}
+ var letterSpacingValue by remember{mutableStateOf("0")}
+ var lineSpacingValue by remember{mutableStateOf("1.08")}
  var showRatio by remember{mutableStateOf(false)}
  var showBackground by remember{mutableStateOf(false)}
  var pageTitle by remember{mutableStateOf("")}
@@ -105,6 +112,7 @@ fun StudioEditorScreen(projectId:String,onBack:()->Unit){
   selected?.let { active ->
     Row(Modifier.fillMaxWidth().padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically) {
      Text(active.name,Modifier.weight(1f),maxLines=1)
+     if(active.layerType=="text") TextButton(onClick={val d=decodeLayer(active.payload);editingLayerId=active.id;textValue=d.text;fontSizeValue=d.size.toString();colorValue="#"+java.lang.Long.toHexString(d.color).takeLast(6).uppercase();showText=true}){Text("Edit text")}
      TextButton(onClick={scope.launch { dao.upsertLayer(active.copy(isLocked=!active.isLocked)) }}) { Text(if(active.isLocked) "Unlock" else "Lock") }
      TextButton(onClick={scope.launch { dao.deleteLayer(active.id); selectedId=null }}) { Text("Delete") }
      TextButton(onClick={selectedId=null}) { Text("Done") }
@@ -156,16 +164,27 @@ fun StudioEditorScreen(projectId:String,onBack:()->Unit){
   )
  }
  if(showText) {
-  AlertDialog(onDismissRequest={showText=false},title={Text("Add text")},text={OutlinedTextField(value=textValue,onValueChange={textValue=it},label={Text("Text content")},minLines=2)},
-   confirmButton={Button(onClick={
-    scope.launch { page?.let { currentPage ->
-     val layer=LayerEntity(UUID.randomUUID().toString(),currentPage.id,"text","Text",encodeLayer(.08f,.12f,1f,textValue,34f,0xFFFFFFFF),layers.size)
-     dao.upsertLayer(layer); selectedId=layer.id
-    } }
-    showText=false
-   }) { Text("Add to canvas") }},
-   dismissButton={TextButton(onClick={showText=false}) { Text("Cancel") }}
-  )
+  AlertDialog(onDismissRequest={showText=false;editingLayerId=null},title={Text(if(editingLayerId==null)"Add text" else "Edit text layer")},text={
+   Column(Modifier.fillMaxWidth().heightIn(max=520.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+    OutlinedTextField(value=textValue,onValueChange={textValue=it},label={Text("Text content")},minLines=2,modifier=Modifier.fillMaxWidth())
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedTextField(fontSizeValue,{fontSizeValue=it.filter{ch->ch.isDigit()||ch=='.'}},Modifier.weight(1f),label={Text("Size")},singleLine=true);OutlinedTextField(fontWeightValue,{fontWeightValue=it.filter{ch->ch.isDigit()}},Modifier.weight(1f),label={Text("Weight")},singleLine=true)}
+    OutlinedTextField(colorValue,{colorValue=it},Modifier.fillMaxWidth(),label={Text("Colour HEX (#RRGGBB)")},singleLine=true)
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedTextField(fontFamilyValue,{fontFamilyValue=it},Modifier.weight(1f),label={Text("Font: sans/serif/mono/cursive")},singleLine=true);OutlinedTextField(letterSpacingValue,{letterSpacingValue=it},Modifier.weight(1f),label={Text("Letter spacing")},singleLine=true)}
+    OutlinedTextField(lineSpacingValue,{lineSpacingValue=it},Modifier.fillMaxWidth(),label={Text("Line height (0.8–2.5)")},singleLine=true)
+   }
+  },confirmButton={Button(onClick={
+   val parsedColor=try{android.graphics.Color.parseColor(colorValue).toLong() and 0xFFFFFFFFL}catch(_:Exception){0xFFFFFFFF}
+   val size=fontSizeValue.toFloatOrNull()?.coerceIn(6f,160f)?:34f
+   val weight=fontWeightValue.toIntOrNull()?.coerceIn(100,900)?:800
+   val spacing=letterSpacingValue.toFloatOrNull()?:0f
+   val line=lineSpacingValue.toFloatOrNull()?.coerceIn(.8f,2.5f)?:1.08f
+   scope.launch{
+    val existing=editingLayerId?.let{id->layers.firstOrNull{it.id==id}}
+    if(existing!=null){val json=JSONObject(existing.payload).put("value",textValue).put("fontSize",size).put("fontWeight",weight).put("fontFamily",fontFamilyValue).put("letterSpacing",spacing).put("lineSpacing",line).put("textColor",parsedColor);dao.upsertLayer(existing.copy(payload=json.toString()))}
+    else page?.let{currentPage->val layer=LayerEntity(UUID.randomUUID().toString(),currentPage.id,"text","Text",JSONObject().put("x",.08).put("y",.12).put("scale",1).put("rotation",0).put("value",textValue).put("fontSize",size).put("fontWeight",weight).put("fontFamily",fontFamilyValue).put("letterSpacing",spacing).put("lineSpacing",line).put("textColor",parsedColor).toString(),layers.size);dao.upsertLayer(layer);selectedId=layer.id}
+   }
+   editingLayerId=null;showText=false
+  }){Text("Save text")}},dismissButton={TextButton(onClick={showText=false;editingLayerId=null}){Text("Cancel")}})
  }
  if(showRatio) {
   AlertDialog(onDismissRequest={showRatio=false},title={Text("Page dimensions")},
