@@ -32,6 +32,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -61,7 +62,7 @@ private val studioTemplates=listOf(
  StudioTemplate("Typography issue","Minimal",listOf(Color(0xFFEEE8DA),Color(0xFFB5A58A)),"VOL. 01 · EDITION","OTAKU\nCULTURE","RYKO PAGE STUDIO")
 )
 private data class EditorLayer(val x:Float,val y:Float,val scale:Float,val text:String,val size:Float,val color:Long,val weight:Int=800,val family:String="sans",val letterSpacing:Float=0f,val lineSpacing:Float=1.08f)
-private fun encodeLayer(x:Float,y:Float,scale:Float,text:String,size:Float,color:Long)=JSONObject().put("x",x).put("y",y).put("scale",scale).put("rotation",0).put("value",text).put("fontSize",size).put("fontWeight",800).put("fontFamily","sans").put("textColor",color).toString()
+private fun encodeLayer(x:Float,y:Float,scale:Float,text:String,size:Float,color:Long,weight:Int=800,family:String="sans",letterSpacing:Float=0f,lineSpacing:Float=1.08f)=JSONObject().put("x",x).put("y",y).put("scale",scale).put("rotation",0).put("value",text).put("fontSize",size).put("fontWeight",weight).put("fontFamily",family).put("letterSpacing",letterSpacing).put("lineSpacing",lineSpacing).put("textColor",color).toString()
 private fun decodeLayer(raw:String):EditorLayer=try{val j=JSONObject(raw);EditorLayer(j.optDouble("x",.08).toFloat(),j.optDouble("y",.1).toFloat(),j.optDouble("scale",1.0).toFloat(),j.optString("value",raw),j.optDouble("fontSize",32.0).toFloat(),j.optLong("textColor",0xFFFFFFFF),j.optInt("fontWeight",800),j.optString("fontFamily","sans"),j.optDouble("letterSpacing",0.0).toFloat(),j.optDouble("lineSpacing",1.08).toFloat())}catch(_:Exception){EditorLayer(.08f,.1f,1f,raw,32f,0xFFFFFFFF)}
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -124,7 +125,7 @@ fun StudioEditorScreen(projectId:String,onBack:()->Unit){
      Box(Modifier.fillMaxSize().background(Brush.linearGradient(palettes[bg.coerceIn(0,palettes.lastIndex)])))
      layers.filter{it.isVisible&&it.layerType!="background"}.forEach{layer->
       val d=decodeLayer(layer.payload);val chosen=layer.id==selectedId
-      Box(Modifier.offset{IntOffset((d.x*w.toPx()).roundToInt(),(d.y*h.toPx()).roundToInt())}.clickable{selectedId=layer.id}.then(if(chosen)Modifier.border(1.dp,Color(0xFFFFC857),RoundedCornerShape(3.dp))else Modifier).padding(5.dp).pointerInput(layer.id,d){if(!layer.isLocked)detectDragGestures{change,drag->change.consume();val nx=(d.x+drag.x/w.toPx()).coerceIn(0f,.85f);val ny=(d.y+drag.y/h.toPx()).coerceIn(0f,.9f);scope.launch{dao.upsertLayer(layer.copy(payload=encodeLayer(nx,ny,d.scale,d.text,d.size,d.color)))}}}){
+      Box(Modifier.offset{IntOffset((d.x*w.toPx()).roundToInt(),(d.y*h.toPx()).roundToInt())}.clickable{selectedId=layer.id}.then(if(chosen)Modifier.border(1.dp,Color(0xFFFFC857),RoundedCornerShape(3.dp))else Modifier).padding(5.dp).pointerInput(layer.id,d){if(!layer.isLocked)detectDragGestures{change,drag->change.consume();val nx=(d.x+drag.x/w.toPx()).coerceIn(0f,.85f);val ny=(d.y+drag.y/h.toPx()).coerceIn(0f,.9f);scope.launch{dao.upsertLayer(layer.copy(payload=encodeLayer(nx,ny,d.scale,d.text,d.size,d.color,d.weight,d.family,d.letterSpacing,d.lineSpacing)))}}}){
        if(layer.layerType=="image")AsyncImage(model=d.text,contentDescription=layer.name,modifier=Modifier.width((w*.58f).coerceAtLeast(80.dp)).height((h*.3f).coerceAtLeast(90.dp)))
        else Text(d.text,color=Color(d.color),fontSize=(d.size*d.scale).sp,fontWeight=FontWeight(d.weight.coerceIn(100,900)),fontFamily=when(d.family){"serif"->FontFamily.Serif;"mono"->FontFamily.Monospace;"cursive"->FontFamily.Cursive;else->FontFamily.SansSerif},letterSpacing=d.letterSpacing.sp,lineHeight=(d.size*d.lineSpacing).sp,modifier=Modifier.width(w*.84f))
       }
