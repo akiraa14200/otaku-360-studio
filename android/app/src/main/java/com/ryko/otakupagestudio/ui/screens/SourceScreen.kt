@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.ryko.otakupagestudio.data.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -57,7 +59,7 @@ fun SourceScreen(onOpenEditor:(String)->Unit){
  var importSource by remember{mutableStateOf(true)}
  var destination by remember{mutableStateOf("Daily")}
  var customHeadline by remember{mutableStateOf("")}
- fun refresh(){scope.launch{loading=true;error="";try{val data=requestJson("https://otaku-360-studio.vercel.app/api/source/news");val arr=data.optJSONArray("items")?:JSONArray();stories=(0 until arr.length()).mapNotNull{i->arr.optJSONObject(i)?.let{o->NewsStory(o.optString("id"),o.optString("title"),o.optString("summary"),o.optString("image"),o.optString("link"),o.optString("source"),o.optString("category"),o.optString("date"))}};val p=data.optJSONArray("providers")?:JSONArray();providers=(0 until p.length()).mapNotNull{i->p.optJSONObject(i)?.let{o->"${o.optString("name")}: ${if(o.optBoolean("ok"))"online" else "unavailable"}"}}}catch(e:Exception){error=e.message?: "Could not load SOURCE";}finally{loading=false}}}
+ fun refresh(){scope.launch{loading=true;error="";try{val data=requestJson("https://otaku-360-studio.vercel.app/api/source/news");val arr=data.optJSONArray("items")?:JSONArray();val parsed=(0 until arr.length()).mapNotNull{i->arr.optJSONObject(i)?.let{o->NewsStory(o.optString("id"),o.optString("title"),o.optString("summary"),o.optString("image"),o.optString("link"),o.optString("source"),o.optString("category"),o.optString("date"))}};stories=parsed;val unresolved=parsed.filter{it.image.isBlank()&&it.link.startsWith("http")}.take(45);coroutineScope{unresolved.map{story->async(Dispatchers.IO){try{val encoded=java.net.URLEncoder.encode(story.link,"UTF-8");val image=requestJson("https://otaku-360-studio.vercel.app/api/source/image?url="+encoded).optString("image");story.id to image}catch(_:Exception){story.id to ""}}}.forEach{task->val(id,image)=task.await();if(image.isNotBlank())stories=stories.map{if(it.id==id)it.copy(image=image)else it}}};val p=data.optJSONArray("providers")?:JSONArray();providers=(0 until p.length()).mapNotNull{i->p.optJSONObject(i)?.let{o->"${o.optString("name")}: ${if(o.optBoolean("ok"))"online" else "unavailable"}"}}}catch(e:Exception){error=e.message?: "Could not load SOURCE";}finally{loading=false}}}
  LaunchedEffect(Unit){refresh()}
  val visible=stories.filter{(category=="All"||it.category.equals(category,true)|| (category=="Manhwa"&&it.category.equals("manga",true)))&&(query.isBlank()||it.title.contains(query,true)||it.summary.contains(query,true)||it.source.contains(query,true))}
  Scaffold(topBar={TopAppBar(title={Column{Text("SOURCE",fontWeight=FontWeight.Bold);Text("Anime · Manga · Manhwa newsroom",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}},actions={IconButton(onClick={refresh()}){Icon(Icons.Default.Refresh,"Refresh")}})}){padding->
