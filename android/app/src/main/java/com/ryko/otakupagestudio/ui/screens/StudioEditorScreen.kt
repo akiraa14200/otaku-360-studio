@@ -1,6 +1,11 @@
 package com.ryko.otakupagestudio.ui.screens
 
 import android.net.Uri
+import android.content.ContentValues
+import android.os.Build
+import android.provider.MediaStore
+import android.widget.Toast
+import androidx.core.view.drawToBitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -22,6 +27,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -59,6 +68,8 @@ private fun decodeLayer(raw:String):EditorLayer=try{val j=JSONObject(raw);Editor
 @Composable
 fun StudioEditorScreen(projectId:String,onBack:()->Unit){
  val context= LocalContext.current
+ val hostView=LocalView.current
+ var canvasBounds by remember{mutableStateOf<IntRect?>(null)}
  val dao= remember(context){StudioDatabase.get(context).projectDao()}
  val scope= rememberCoroutineScope()
  val pages by dao.observePages(projectId).collectAsState(initial=emptyList())
@@ -85,14 +96,29 @@ fun StudioEditorScreen(projectId:String,onBack:()->Unit){
  val selected=layers.firstOrNull{it.id==selectedId}
  val imagePicker= rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->uri?.let{u->try{context.contentResolver.takePersistableUriPermission(u,android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)}catch(_:Exception){};scope.launch{page?.let{p->val l=LayerEntity(UUID.randomUUID().toString(),p.id,"image","Image",encodeLayer(.12f,.2f,1f,u.toString(),32f,0xFFFFFFFF),layers.size);dao.upsertLayer(l);selectedId=l.id}}}}
  LaunchedEffect(projectId){projectName=dao.getProject(projectId)?.name ?: "Studio project"}
- Scaffold(topBar={TopAppBar(title={Column{Text(projectName,maxLines=1);Text(page?.title ?: "Editor",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}},navigationIcon={IconButton(onClick=onBack){Icon(Icons.Default.ArrowBack,"Back")}},actions={IconButton(onClick={showTemplates=true}){Icon(Icons.Default.DashboardCustomize,"Templates")};IconButton(onClick={showBackground=true}){Icon(Icons.Default.Palette,"Background")};IconButton(onClick={panel="layers"}){Icon(Icons.Default.Layers,"Layers")}})},bottomBar={NavigationBar{NavigationBarItem(selected=panel=="none",onClick={panel="none"},icon={Icon(Icons.Default.TouchApp,null)},label={Text("Select")});NavigationBarItem(selected=showText,onClick={textValue="";editingLayerId=null;fontSizeValue="34";colorValue="#FFFFFF";fontWeightValue="800";fontFamilyValue="sans";letterSpacingValue="0";lineSpacingValue="1.08";showText=true},icon={Icon(Icons.Default.TextFields,null)},label={Text("Text")});NavigationBarItem(selected=false,onClick={imagePicker.launch(arrayOf("image/*"))},icon={Icon(Icons.Default.Image,null)},label={Text("Image")});NavigationBarItem(selected=panel=="pages",onClick={panel="pages"},icon={Icon(Icons.Default.Description,null)},label={Text("Pages")});NavigationBarItem(selected=panel=="layers",onClick={panel="layers"},icon={Icon(Icons.Default.Layers,null)},label={Text("Layers")})}}){padding->
+ Scaffold(topBar={TopAppBar(title={Column{Text(projectName,maxLines=1);Text(page?.title ?: "Editor",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}},navigationIcon={IconButton(onClick=onBack){Icon(Icons.Default.ArrowBack,"Back")}},actions={IconButton(onClick={showTemplates=true}){Icon(Icons.Default.DashboardCustomize,"Templates")};IconButton(onClick={showBackground=true}){Icon(Icons.Default.Palette,"Background")};IconButton(onClick={panel="layers"}){Icon(Icons.Default.Layers,"Layers")};IconButton(onClick={
+  try{
+   val bounds=canvasBounds
+   if(bounds==null){Toast.makeText(context,"Canvas is not ready",Toast.LENGTH_SHORT).show()}
+   else{
+    val full=hostView.drawToBitmap()
+    val left=bounds.left.coerceIn(0,full.width-1);val top=bounds.top.coerceIn(0,full.height-1)
+    val width=bounds.width.coerceAtMost(full.width-left);val height=bounds.height.coerceAtMost(full.height-top)
+    val bitmap=android.graphics.Bitmap.createBitmap(full,left,top,width,height)
+    val values=ContentValues().apply{put(MediaStore.Images.Media.DISPLAY_NAME,"OtakuStudio-${System.currentTimeMillis()}.png");put(MediaStore.Images.Media.MIME_TYPE,"image/png");if(Build.VERSION.SDK_INT>=29)put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/OTAKU PAGE STUDIO")}
+    val uri=context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values)
+    if(uri!=null){context.contentResolver.openOutputStream(uri)?.use{bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)};if(Build.VERSION.SDK_INT>=29){values.clear();values.put(MediaStore.Images.Media.IS_PENDING,0);context.contentResolver.update(uri,values,null,null)};Toast.makeText(context,"PNG exported to Pictures/OTAKU PAGE STUDIO",Toast.LENGTH_LONG).show()}else Toast.makeText(context,"Export failed",Toast.LENGTH_SHORT).show()
+    bitmap.recycle();full.recycle()
+   }
+  }catch(e:Exception){Toast.makeText(context,"Export failed: ${e.message}",Toast.LENGTH_LONG).show()}
+}){Icon(Icons.Default.FileDownload,"Export PNG")}})},bottomBar={NavigationBar{NavigationBarItem(selected=panel=="none",onClick={panel="none"},icon={Icon(Icons.Default.TouchApp,null)},label={Text("Select")});NavigationBarItem(selected=showText,onClick={textValue="";editingLayerId=null;fontSizeValue="34";colorValue="#FFFFFF";fontWeightValue="800";fontFamilyValue="sans";letterSpacingValue="0";lineSpacingValue="1.08";showText=true},icon={Icon(Icons.Default.TextFields,null)},label={Text("Text")});NavigationBarItem(selected=false,onClick={imagePicker.launch(arrayOf("image/*"))},icon={Icon(Icons.Default.Image,null)},label={Text("Image")});NavigationBarItem(selected=panel=="pages",onClick={panel="pages"},icon={Icon(Icons.Default.Description,null)},label={Text("Pages")});NavigationBarItem(selected=panel=="layers",onClick={panel="layers"},icon={Icon(Icons.Default.Layers,null)},label={Text("Layers")})}}){padding->
  Column(Modifier.fillMaxSize().padding(padding).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.45f))){
   Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=6.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text("CANVAS",style=MaterialTheme.typography.labelLarge);Text("${page?.width?:1080} × ${page?.height?:1350} px",style=MaterialTheme.typography.labelSmall);TextButton(onClick={showRatio=true}){Text("Ratio")}}
   Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal=14.dp,vertical=8.dp),contentAlignment=Alignment.Center){
    BoxWithConstraints(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){
     val w=maxWidth.coerceAtMost(420.dp)
     val h=(w*((page?.height?:1350).toFloat()/(page?.width?:1080).toFloat())).coerceAtMost(maxHeight)
-    Box(Modifier.width(w).height(h).background(Brush.linearGradient(listOf(Color(0xFF111827),Color(0xFF374151))),RoundedCornerShape(5.dp))){
+    Box(Modifier.width(w).height(h).onGloballyPositioned{val p=it.positionInRoot();canvasBounds=IntRect(p.x.toInt(),p.y.toInt(),p.x.toInt()+it.size.width,p.y.toInt()+it.size.height)}.background(Brush.linearGradient(listOf(Color(0xFF111827),Color(0xFF374151))),RoundedCornerShape(5.dp))){
      val bg=layers.firstOrNull{it.layerType=="background"}?.payload?.toIntOrNull()?:0
      val palettes=listOf(listOf(Color(0xFF111827),Color(0xFF374151)),listOf(Color(0xFF4C1D3D),Color(0xFFE9A6B8)),listOf(Color(0xFF082F49),Color(0xFF0E7490)),listOf(Color(0xFFF1E8D7),Color(0xFFB9A88D)),listOf(Color(0xFF241044),Color(0xFF8B5CF6)))
      Box(Modifier.fillMaxSize().background(Brush.linearGradient(palettes[bg.coerceIn(0,palettes.lastIndex)])))
