@@ -48,25 +48,79 @@ import org.json.JSONObject
 import java.util.UUID
 import kotlin.math.roundToInt
 
-private data class StudioTemplate(val name:String,val category:String,val colors:List<Color>,val kicker:String,val headline:String,val footer:String,val alignment:String="left")
-private val studioTemplates=listOf(
- StudioTemplate("Breaking bulletin","News",listOf(Color(0xFF111827),Color(0xFFB91C1C)),"OTAKU • BREAKING","THE NEXT BIG\nANIME UPDATE","LATEST NEWS · RYKO"),
- StudioTemplate("Clean editorial","News",listOf(Color(0xFFF4EFE6),Color(0xFFD8C9B5)),"THE ANIME JOURNAL","A NEW CHAPTER\nBEGINS TODAY","CULTURE · INDUSTRY", "left"),
- StudioTemplate("Midnight report","News",listOf(Color(0xFF080D1C),Color(0xFF263B68)),"SPECIAL REPORT","INSIDE THE\nNEW SEASON","ISSUE 01 / RYKO"),
- StudioTemplate("Sakura notes","Lifestyle",listOf(Color(0xFF54243F),Color(0xFFE7A6B9)),"SPRING EDITION","A STORY WORTH\nREMEMBERING","ANIME CULTURE"),
- StudioTemplate("Manga focus","Manga",listOf(Color(0xFF171717),Color(0xFF555555)),"MANGA SPOTLIGHT","THE ART OF\nTHE PANEL","READ · DISCOVER · REPEAT"),
- StudioTemplate("Ocean minimal","Minimal",listOf(Color(0xFF082F49),Color(0xFF0E7490)),"WEEKLY BRIEF","WHAT TO WATCH\nTHIS WEEK","THE OTAKU EDIT"),
- StudioTemplate("Violet spotlight","Feature",listOf(Color(0xFF241044),Color(0xFF8B5CF6)),"CHARACTER FILE","THE ONE WHO\nCHANGED IT ALL","FEATURED CHARACTER"),
- StudioTemplate("Warm archive","Feature",listOf(Color(0xFF3D2B24),Color(0xFFB7794B)),"FROM THE ARCHIVE","A CLASSIC THAT\nSTILL MATTERS","RETROSPECTIVE"),
- StudioTemplate("Neon signal","News",listOf(Color(0xFF09090B),Color(0xFF164E63)),"SIGNAL / 001","NEW PROJECT\nCONFIRMED","INDUSTRY WATCH"),
- StudioTemplate("Pastel pages","Manga",listOf(Color(0xFFE8DDF5),Color(0xFFB9D9D0)),"MANGA & MORE","A WORLD OF\nNEW STORIES","WEEKLY DISCOVERY"),
- StudioTemplate("Cinematic frame","Feature",listOf(Color(0xFF101010),Color(0xFF4B5563)),"COMING INTO FOCUS","THE MOMENT\nEVERYTHING CHANGED","ANIME FEATURE"),
- StudioTemplate("Typography issue","Minimal",listOf(Color(0xFFEEE8DA),Color(0xFFB5A58A)),"VOL. 01 · EDITION","OTAKU\nCULTURE","RYKO PAGE STUDIO")
+private data class StudioTemplate(
+ val name:String,val category:String,val colors:List<Color>,val kicker:String,val headline:String,val footer:String,
+ val layout:String,val palette:Int
 )
-private data class EditorLayer(val x:Float,val y:Float,val scale:Float,val text:String,val size:Float,val color:Long,val weight:Int=800,val family:String="sans",val letterSpacing:Float=0f,val lineSpacing:Float=1.08f)
-private fun encodeLayer(x:Float,y:Float,scale:Float,text:String,size:Float,color:Long,weight:Int=800,family:String="sans",letterSpacing:Float=0f,lineSpacing:Float=1.08f)=JSONObject().put("x",x).put("y",y).put("scale",scale).put("rotation",0).put("value",text).put("fontSize",size).put("fontWeight",weight).put("fontFamily",family).put("letterSpacing",letterSpacing).put("lineSpacing",lineSpacing).put("textColor",color).toString()
-private fun decodeLayer(raw:String):EditorLayer=try{val j=JSONObject(raw);EditorLayer(j.optDouble("x",.08).toFloat(),j.optDouble("y",.1).toFloat(),j.optDouble("scale",1.0).toFloat(),j.optString("value",raw),j.optDouble("fontSize",32.0).toFloat(),j.optLong("textColor",0xFFFFFFFF),j.optInt("fontWeight",800),j.optString("fontFamily","sans"),j.optDouble("letterSpacing",0.0).toFloat(),j.optDouble("lineSpacing",1.08).toFloat())}catch(_:Exception){EditorLayer(.08f,.1f,1f,raw,32f,0xFFFFFFFF)}
-
+private val dailyPalette=listOf(Color(0xFF0B1014),Color(0xFF24C7DF))
+private val paperPalette=listOf(Color(0xFFF2F0E9),Color(0xFF191919))
+private val weeklyPalette=listOf(Color(0xFFEDEAE2),Color(0xFF191919))
+private val coverPalette=listOf(Color(0xFF10131B),Color(0xFFFFC629))
+private val studioTemplates=listOf(
+ StudioTemplate("Blue Hour","Daily",dailyPalette,"THIRD SEASON CONFIRMED","BLUE BOX RETURNS FOR SEASON 3","PRODUCTION CONFIRMED · PREMIERE DATE TBA","daily_hero",0),
+ StudioTemplate("Split Bulletin","Daily",listOf(Color(0xFF101820),Color(0xFF48C8DC)),"OTAKU 360 / BREAKING","THE NEXT ARC BEGINS","LATEST ANIME NEWS · RYKO","daily_split",0),
+ StudioTemplate("Manga Panel","Daily",listOf(Color(0xFF171717),Color(0xFFFFD166)),"MANGA UPDATE","A NEW CHAPTER CHANGES EVERYTHING","MANGA · MANHWA · MANHUA","daily_panel",0),
+ StudioTemplate("Paper Feature","Daily",paperPalette,"OTAKU 360 / ANIME NEWS","A STORY WORTH REMEMBERING","CULTURE · INDUSTRY · COMMUNITY","daily_paper",3),
+ StudioTemplate("Signal Flash","Daily",listOf(Color(0xFF080D1C),Color(0xFF00D4FF)),"JUST ANNOUNCED","THE WAIT IS FINALLY OVER","OFFICIAL UPDATE · DETAILS INSIDE","daily_signal",4),
+ StudioTemplate("The Weekly","Weekly",weeklyPalette,"OTAKU 360 · WEEKLY EDITION","THIS WEEK IN ANIME","NEWS · RELEASES · INDUSTRY","weekly_newspaper",3),
+ StudioTemplate("Double Spread","Weekly",listOf(Color(0xFF101820),Color(0xFF36C5D8)),"THE OTAKU WEEKLY","FIVE STORIES THAT MATTER","WEEKLY ROUNDUP · RYKO","weekly_spread",0),
+ StudioTemplate("Manga Ledger","Weekly",paperPalette,"MANGA DESK / WEEKLY","THE BIGGEST MANGA STORIES","MANGA · MANHWA · MANHUA","weekly_grid",3),
+ StudioTemplate("Night Edition","Weekly",listOf(Color(0xFF090D18),Color(0xFF5B6EA6)),"WEEKLY SPECIAL REPORT","INSIDE THE ANIME INDUSTRY","ISSUE 01 · OTAKU 360","weekly_night",4),
+ StudioTemplate("Culture Digest","Weekly",listOf(Color(0xFF34233B),Color(0xFFE2A7B8)),"CULTURE DIGEST","WHAT THE COMMUNITY IS READING","THE OTAKU EDIT","weekly_digest",1),
+ StudioTemplate("Nia Liston","Cover",coverPalette,"@OTAKU360 · NEW VISUAL","NIA LISTON: THE MERCILESS MAIDEN","PART 2 · PREMIERE UPDATE","cover_hero",4),
+ StudioTemplate("Cinematic Cover","Cover",listOf(Color(0xFF0A0D12),Color(0xFFB7C8D9)),"SPECIAL FEATURE","THE WORLD IS ABOUT TO CHANGE","OTAKU 360 · COVER STORY","cover_cinematic",0),
+ StudioTemplate("Minimal Portrait","Cover",paperPalette,"OTAKU 360 / COVER STORY","A NEW ERA BEGINS","THE ANIME EDITION","cover_portrait",3),
+ StudioTemplate("Neon Impact","Cover",listOf(Color(0xFF090914),Color(0xFF7C3AED)),"EXCLUSIVE / 2027","THE NEXT BIG THING","COVER FEATURE · RYKO","cover_neon",4),
+ StudioTemplate("Manga Noir","Cover",listOf(Color(0xFF111111),Color(0xFF777777)),"MANGA SPOTLIGHT","BEYOND THE FINAL PANEL","THE ART · THE STORY · THE LEGACY","cover_noir",0)
+)
+private data class TextPlacement(val role:String,val x:Float,val y:Float,val width:Float,val size:Float,val color:Long,val weight:Int,val align:String="left")
+private data class ImagePlacement(val x:Float,val y:Float,val width:Float,val height:Float)
+private fun roleOf(layer:LayerEntity):String=when {
+ layer.name.contains("headline",true)||layer.name.contains("title",true)->"headline"
+ layer.name.contains("highlight",true)||layer.name.contains("subheading",true)||layer.name.contains("kicker",true)->"highlight"
+ layer.name.contains("body",true)||layer.name.contains("summary",true)->"body"
+ layer.name.contains("source",true)||layer.name.contains("footer",true)->"footer"
+ else->"other"
+}
+private fun textPlacements(t:StudioTemplate,light:Boolean):List<TextPlacement>{
+ val ink=if(light)0xFF171717 else 0xFFFFFFFF
+ val accent=when(t.layout){"daily_hero","daily_split","daily_signal","weekly_spread"->0xFF25C9E0;"cover_hero","cover_neon"->0xFFFFC629;else->if(light)0xFF315A78 else 0xFFFFD166}
+ fun p(r:String,x:Float,y:Float,w:Float,s:Float,c:Long=ink,b:Int=800,a:String="left")=TextPlacement(r,x,y,w,s,c,b,a)
+ return when(t.layout){
+ "daily_hero"->listOf(p("highlight",.065f,.685f,.87f,12f,accent,900),p("headline",.065f,.735f,.88f,39f,ink,900),p("body",.07f,.875f,.85f,14f,0xFFB8C5CE,500),p("footer",.065f,.955f,.87f,9f,0xFFE9EEF2,700))
+ "daily_split"->listOf(p("highlight",.54f,.12f,.40f,11f,accent,900),p("headline",.54f,.19f,.40f,27f,ink,900),p("body",.54f,.48f,.39f,14f,0xFFCDD5DC,500),p("footer",.07f,.92f,.86f,10f,accent,800))
+ "daily_panel"->listOf(p("highlight",.07f,.59f,.86f,12f,accent,900),p("headline",.07f,.65f,.86f,35f,ink,900),p("body",.07f,.81f,.85f,14f,0xFFD1D1D1,500),p("footer",.07f,.95f,.86f,9f,accent,800))
+ "daily_paper"->listOf(p("highlight",.07f,.055f,.86f,11f,accent,900),p("headline",.07f,.60f,.86f,34f,ink,900),p("body",.07f,.77f,.85f,15f,0xFF555555,500),p("footer",.07f,.95f,.86f,9f,0xFF444444,800))
+ "daily_signal"->listOf(p("highlight",.07f,.67f,.86f,12f,accent,900),p("headline",.07f,.72f,.86f,38f,ink,900),p("body",.07f,.87f,.84f,13f,0xFFB7C4D2,500),p("footer",.07f,.96f,.86f,9f,accent,800))
+ "weekly_newspaper"->listOf(p("highlight",.06f,.045f,.88f,10f,accent,900),p("headline",.06f,.105f,.88f,32f,ink,900),p("body",.55f,.30f,.38f,14f,0xFF555555,500),p("footer",.06f,.94f,.88f,9f,0xFF444444,800))
+ "weekly_spread"->listOf(p("highlight",.06f,.06f,.88f,11f,accent,900),p("headline",.06f,.13f,.88f,34f,ink,900),p("body",.06f,.72f,.88f,14f,0xFFD0D7DF,500),p("footer",.06f,.94f,.88f,9f,accent,800))
+ "weekly_grid"->listOf(p("highlight",.06f,.05f,.88f,10f,accent,900),p("headline",.06f,.12f,.88f,30f,ink,900),p("body",.06f,.77f,.88f,13f,0xFF555555,500),p("footer",.06f,.95f,.88f,9f,0xFF444444,800))
+ "weekly_night"->listOf(p("highlight",.06f,.06f,.88f,11f,accent,900),p("headline",.06f,.14f,.88f,34f,ink,900),p("body",.06f,.76f,.88f,14f,0xFFD0D7DF,500),p("footer",.06f,.95f,.88f,9f,accent,800))
+ "weekly_digest"->listOf(p("highlight",.06f,.06f,.88f,11f,accent,900),p("headline",.06f,.14f,.88f,32f,ink,900),p("body",.06f,.76f,.88f,14f,0xFFF0DDE5,500),p("footer",.06f,.95f,.88f,9f,accent,800))
+ "cover_hero"->listOf(p("highlight",.07f,.68f,.86f,12f,accent,900,"center"),p("headline",.06f,.74f,.88f,37f,ink,900,"center"),p("body",.09f,.89f,.82f,13f,ink,700,"center"),p("footer",.07f,.96f,.86f,9f,ink,800,"center"))
+ "cover_cinematic"->listOf(p("highlight",.07f,.69f,.86f,12f,accent,900),p("headline",.07f,.75f,.86f,38f,ink,900),p("body",.07f,.89f,.86f,13f,ink,600),p("footer",.07f,.96f,.86f,9f,accent,800))
+ "cover_portrait"->listOf(p("highlight",.07f,.07f,.86f,11f,accent,900),p("headline",.07f,.69f,.86f,34f,ink,900),p("body",.07f,.84f,.86f,13f,0xFF555555,500),p("footer",.07f,.95f,.86f,9f,0xFF444444,800))
+ "cover_neon"->listOf(p("highlight",.07f,.67f,.86f,12f,accent,900),p("headline",.07f,.73f,.86f,39f,ink,900),p("body",.07f,.88f,.86f,13f,0xFFD9D5F5,500),p("footer",.07f,.96f,.86f,9f,accent,800))
+ else->listOf(p("highlight",.07f,.67f,.86f,12f,accent,900),p("headline",.07f,.74f,.86f,36f,ink,900),p("body",.07f,.88f,.86f,13f,ink,500),p("footer",.07f,.96f,.86f,9f,accent,800))
+ }
+}
+private fun imagePlacements(layout:String,index:Int,count:Int):ImagePlacement=when(layout){
+ "daily_hero","cover_hero","cover_cinematic","cover_neon","cover_noir"->ImagePlacement(0f,0f,1f,.68f)
+ "daily_split"->ImagePlacement(if(index==0).07f else .07f,.12f,.42f,.70f)
+ "daily_panel"->ImagePlacement(.07f,.07f,.86f,.48f)
+ "daily_paper"->ImagePlacement(.07f,.12f,.86f,.43f)
+ "daily_signal"->ImagePlacement(.07f,.08f,.86f,.52f)
+ "weekly_newspaper"->if(index==0)ImagePlacement(.06f,.25f,.44f,.54f)else ImagePlacement(.06f+(index-1)*.30f,.76f,.27f,.15f)
+ "weekly_spread"->if(index==0)ImagePlacement(.06f,.28f,.88f,.38f)else ImagePlacement(.06f+(index-1)*.30f,.70f,.27f,.18f)
+ "weekly_grid"->ImagePlacement(if(index%2==0).06f else .52f,.27f+(index/2)*.22f,.42f,.20f)
+ "weekly_night"->if(index==0)ImagePlacement(.06f,.28f,.88f,.42f)else ImagePlacement(.06f+(index-1)*.30f,.73f,.27f,.16f)
+ "weekly_digest"->ImagePlacement(if(index%2==0).06f else .52f,.28f+(index/2)*.22f,.42f,.20f)
+ "cover_portrait"->ImagePlacement(.10f,.12f,.80f,.53f)
+ else->ImagePlacement(.07f,.10f,.86f,.52f)
+}
+private data class EditorLayer(val x:Float,val y:Float,val scale:Float,val text:String,val size:Float,val color:Long,val weight:Int=800,val family:String="sans",val letterSpacing:Float=0f,val lineSpacing:Float=1.08f,val width:Float=.84f,val height:Float=.30f,val align:String="left")
+private fun encodeLayer(x:Float,y:Float,scale:Float,text:String,size:Float,color:Long,weight:Int=800,family:String="sans",letterSpacing:Float=0f,lineSpacing:Float=1.08f,width:Float=.84f,height:Float=.30f,align:String="left")=JSONObject().put("x",x).put("y",y).put("scale",scale).put("rotation",0).put("value",text).put("fontSize",size).put("fontWeight",weight).put("fontFamily",family).put("letterSpacing",letterSpacing).put("lineSpacing",lineSpacing).put("textColor",color).put("width",width).put("height",height).put("textAlign",align).toString()
+private fun decodeLayer(raw:String):EditorLayer=try{val j=JSONObject(raw);EditorLayer(j.optDouble("x",.08).toFloat(),j.optDouble("y",.1).toFloat(),j.optDouble("scale",1.0).toFloat(),j.optString("value",raw),j.optDouble("fontSize",32.0).toFloat(),j.optLong("textColor",0xFFFFFFFF),j.optInt("fontWeight",800),j.optString("fontFamily","sans"),j.optDouble("letterSpacing",0.0).toFloat(),j.optDouble("lineSpacing",1.08).toFloat(),j.optDouble("width",.84).toFloat(),j.optDouble("height",.30).toFloat(),j.optString("textAlign","left"))}catch(_:Exception){EditorLayer(.08f,.1f,1f,raw,32f,0xFFFFFFFF)}
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudioEditorScreen(projectId:String,onBack:()->Unit){
