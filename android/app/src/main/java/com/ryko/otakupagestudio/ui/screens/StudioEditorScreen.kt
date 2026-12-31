@@ -245,50 +245,64 @@ fun StudioEditorScreen(projectId:String,onBack:()->Unit){
    }
   }
  }
- if(showTemplates) {
-  AlertDialog(onDismissRequest={showTemplates=false},title={Text("Choose a layout")},
-   text={
-    Column {
-     Text("12 editable editorial starting points",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-     LazyVerticalGrid(columns=GridCells.Fixed(2),modifier=Modifier.heightIn(max=470.dp),verticalArrangement=Arrangement.spacedBy(8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-      items(studioTemplates) { template ->
+ 
+if(showTemplates) {
+   val availableTemplates=studioTemplates.filter{it.category.equals(projectType,true)}
+   AlertDialog(onDismissRequest={showTemplates=false},title={Text("Choose layout")},text={
+    Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+     Text("Original layouts · story content and images are preserved",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+     LazyVerticalGrid(columns=GridCells.Fixed(2),modifier=Modifier.heightIn(max=490.dp),verticalArrangement=Arrangement.spacedBy(9.dp),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+      items(availableTemplates) { template ->
        Card(onClick={
         scope.launch {
          val currentPage=page
          if(currentPage!=null) {
-          dao.getLayersOnce(currentPage.id).forEach { dao.deleteLayer(it.id) }
-          val templateIndex=studioTemplates.indexOf(template)
-          dao.upsertLayer(LayerEntity("background-"+currentPage.id,currentPage.id,"background","Background",(templateIndex%5).toString(),-1))
-          val first=template.colors.first()
-          val light=first.red+first.green+first.blue>1.7f
-          val foreground=if(light) 0xFF171717 else 0xFFFFFFFF
-          val specs=listOf(Triple(.07f,.08f,template.kicker),Triple(.07f,.32f,template.headline),Triple(.07f,.84f,template.footer))
-          specs.forEachIndexed { index,spec ->
-           val size=when(index) { 0->11f; 1->if(template.headline.length>22)29f else 36f; else->10f }
-           val color=if(index==1) foreground else if(light) 0xFF51463B else 0xFFFFD166
-           dao.upsertLayer(LayerEntity(UUID.randomUUID().toString(),currentPage.id,"text",listOf("Eyebrow","Headline","Footer")[index],encodeLayer(spec.first,spec.second,1f,spec.third,size,color),index))
+          val currentLayers=dao.getLayersOnce(currentPage.id)
+          val light=template.colors.first().red+template.colors.first().green+template.colors.first().blue>1.7f
+          dao.upsertLayer(LayerEntity("background-"+currentPage.id,currentPage.id,"background","Background",template.palette.toString(),-1))
+          val placements=textPlacements(template,light)
+          val textLayers=currentLayers.filter{it.layerType=="text"}
+          val imageLayers=currentLayers.filter{it.layerType=="image"}
+          val defaults=mapOf("highlight" to template.kicker,"headline" to template.headline,"body" to "Add the story summary and key details here.","footer" to template.footer)
+          placements.forEachIndexed { index,spec ->
+           val existing=textLayers.firstOrNull{roleOf(it)==spec.role} ?: textLayers.getOrNull(index)?.takeIf{roleOf(it)=="other"}
+           val value=existing?.let{decodeLayer(it.payload).text} ?: defaults[spec.role].orEmpty()
+           val encoded=encodeLayer(spec.x,spec.y,1f,value,spec.size,spec.color,spec.weight,"sans",0f,1.08f,spec.width,.20f,spec.align)
+           val label=when(spec.role){"highlight"->"Highlight";"headline"->"Headline";"body"->"Body";else->"Footer"}
+           if(existing!=null) dao.upsertLayer(existing.copy(name=label,payload=encoded))
+           else dao.upsertLayer(LayerEntity(UUID.randomUUID().toString(),currentPage.id,"text",label,encoded,currentLayers.size+index))
           }
+          imageLayers.forEachIndexed { index,layer ->
+           val place=imagePlacements(template.layout,index,imageLayers.size)
+           val oldDraft=decodeLayer(layer.payload)
+           val encoded=encodeLayer(place.x,place.y,1f,oldDraft.text,oldDraft.size,oldDraft.color,oldDraft.weight,oldDraft.family,oldDraft.letterSpacing,oldDraft.lineSpacing,place.width,place.height,oldDraft.align)
+           dao.upsertLayer(layer.copy(payload=encoded))
+          }
+          dragPositions=emptyMap()
           selectedId=null
+          dao.upsertPage(currentPage.copy(title=if(projectType=="weekly")"Weekly edition" else if(projectType=="cover")"Cover" else "Daily edition"))
          }
         }
         showTemplates=false
        },modifier=Modifier.fillMaxWidth()) {
         Column {
-         Box(Modifier.fillMaxWidth().height(100.dp).background(Brush.linearGradient(template.colors)).padding(9.dp),contentAlignment=Alignment.BottomStart) {
-          Text(template.headline,color=if(template.colors.first().red+template.colors.first().green+template.colors.first().blue>1.7f) Color.Black else Color.White,fontSize=13.sp,fontWeight=FontWeight.Black)
+         Box(Modifier.fillMaxWidth().height(128.dp).background(Brush.linearGradient(template.colors)).padding(10.dp)) {
+          Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+           Text(template.kicker,style=MaterialTheme.typography.labelSmall,color=template.colors.last(),fontWeight=FontWeight.Bold,maxLines=1)
+           Spacer(Modifier.weight(1f))
+           Text(template.headline,style=MaterialTheme.typography.titleMedium,color=if(template.palette==3)Color(0xFF171717) else Color.White,fontWeight=FontWeight.Black,maxLines=3)
+           Box(Modifier.fillMaxWidth().height(3.dp).background(template.colors.last()))
+          }
          }
-         Text(template.name,Modifier.padding(8.dp),fontWeight=FontWeight.SemiBold)
-         Text(template.category,Modifier.padding(start=8.dp,bottom=8.dp),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+         Text(template.name,Modifier.padding(horizontal=9.dp,vertical=7.dp),fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.bodyMedium)
         }
        }
       }
      }
     }
-   },
-   confirmButton={TextButton(onClick={showTemplates=false}) { Text("Close") }}
-  )
- }
- if(showText) {
+   },confirmButton={TextButton(onClick={showTemplates=false}){Text("Close")}})
+  }
+  if(showText) {
   AlertDialog(onDismissRequest={showText=false;editingLayerId=null},title={Text(if(editingLayerId==null)"Add text" else "Edit text layer")},text={
    Column(Modifier.fillMaxWidth().heightIn(max=520.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
     OutlinedTextField(value=textValue,onValueChange={textValue=it},label={Text("Text content")},minLines=2,modifier=Modifier.fillMaxWidth())
