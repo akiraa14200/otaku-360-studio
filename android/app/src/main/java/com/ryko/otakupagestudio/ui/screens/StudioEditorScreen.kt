@@ -102,11 +102,85 @@ fun StudioEditorScreen(projectId:String,onBack:()->Unit){
   }
   if(panel=="pages")Row(Modifier.fillMaxWidth().padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically){Text("Pages",Modifier.weight(1f),fontWeight=FontWeight.Bold);pages.forEach{p->FilterChip(selected=p.id==page?.id,onClick={pageId=p.id;selectedId=null},label={Text((p.position+1).toString())})};IconButton(onClick={scope.launch{val n=(pages.maxOfOrNull{it.position}?:-1)+1;val p=PageEntity(UUID.randomUUID().toString(),projectId,"Page ${n+1}",page?.width?:1080,page?.height?:1350,n);dao.upsertPage(p);pageId=p.id}}){Icon(Icons.Default.Add,"Add page")}}
   if(panel=="layers")Row(Modifier.fillMaxWidth().padding(10.dp),verticalAlignment=Alignment.CenterVertically){Text("Layers · ${layers.size}",Modifier.weight(1f),fontWeight=FontWeight.Bold);layers.filter{it.layerType!="background"}.forEach{l->AssistChip(onClick={selectedId=l.id},label={Text(l.name.take(12))})}}
-  if(selected!=null)Row(Modifier.fillMaxWidth().padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically){Text(selected.name,Modifier.weight(1f),maxLines=1);TextButton(onClick={scope.launch{dao.upsertLayer(selected.copy(isLocked=!selected.isLocked))}}){Text(if(selected.isLocked)"Unlock" else "Lock")};TextButton(onClick={scope.launch{dao.deleteLayer(selected.id);selectedId=null}}){Text("Delete")};TextButton(onClick={selectedId=null}){Text("Done")}}
+  selected?.let { active ->
+    Row(Modifier.fillMaxWidth().padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically) {
+     Text(active.name,Modifier.weight(1f),maxLines=1)
+     TextButton(onClick={scope.launch { dao.upsertLayer(active.copy(isLocked=!active.isLocked)) }}) { Text(if(active.isLocked) "Unlock" else "Lock") }
+     TextButton(onClick={scope.launch { dao.deleteLayer(active.id); selectedId=null }}) { Text("Delete") }
+     TextButton(onClick={selectedId=null}) { Text("Done") }
+    }
+   }
+  }
  }
-}
- if(showTemplates)AlertDialog(onDismissRequest={showTemplates=false},title={Text("Choose a layout")},text={Column{Text("12 editable editorial starting points",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant);LazyVerticalGrid(columns=GridCells.Fixed(2),modifier=Modifier.heightIn(max=470.dp),verticalArrangement=Arrangement.spacedBy(8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){items(studioTemplates){t->Card(onClick={scope.launch{page?.let{p->dao.getLayersOnce(p.id).forEach{dao.deleteLayer(it.id)};dao.upsertLayer(LayerEntity("background-${p.id}",p.id,"background","Background",((studioTemplates.indexOf(t))%5).toString(),-1));val light=t.colors.first().red+t.colors.first().green+t.colors.first().blue>1.7f;val fg=if(light)0xFF171717 else 0xFFFFFFFF;val specs=listOf(Triple(.07f,.08f,t.kicker),Triple(.07f,.32f,t.headline),Triple(.07f,.84f,t.footer));specs.forEachIndexed{i,s->val size=when(i){0->11f;1->if(t.headline.length>22)29f else 36f;else->10f};val c=if(i==1)fg else if(light)0xFF51463B else 0xFFFFD166;val layer=LayerEntity(UUID.randomUUID().toString(),p.id,"text",listOf("Eyebrow","Headline","Footer")[i],encodeLayer(s.first,s.second,1f,s.third,size,c),i);dao.upsertLayer(layer)};selectedId=null}};showTemplates=false},modifier=Modifier.fillMaxWidth()){Column{Box(Modifier.fillMaxWidth().height(100.dp).background(Brush.linearGradient(t.colors)).padding(9.dp),contentAlignment=Alignment.BottomStart){Text(t.headline,color=if(t.colors.first().red+t.colors.first().green+t.colors.first().blue>1.7f)Color.Black else Color.White,fontSize=13.sp,fontWeight=FontWeight.Black)};Text(t.name,Modifier.padding(8.dp),fontWeight=FontWeight.SemiBold);Text(t.category,Modifier.padding(start=8.dp,bottom=8.dp),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}}}}},confirmButton={TextButton(onClick={showTemplates=false}){Text("Close")}})
- if(showText)AlertDialog(onDismissRequest={showText=false},title={Text("Add text")},text={OutlinedTextField(value=textValue,onValueChange={textValue=it},label={Text("Text content")},minLines=2)},confirmButton={Button(onClick={scope.launch{page?.let{p->val l=LayerEntity(UUID.randomUUID().toString(),p.id,"text","Text",encodeLayer(.08f,.12f,1f,textValue,34f,0xFFFFFFFF),layers.size);dao.upsertLayer(l);selectedId=l.id}};showText=false}){Text("Add to canvas")}},dismissButton={TextButton(onClick={showText=false}){Text("Cancel")}})
- if(showRatio)AlertDialog(onDismissRequest={showRatio=false},title={Text("Page dimensions")},text={Column{listOf("3:4" to (1080 to 1440),"4:5" to (1080 to 1350),"1:1" to (1080 to 1080),"9:16" to (1080 to 1920),"16:9" to (1920 to 1080)).forEach{(label,size)->TextButton(onClick={scope.launch{page?.let{dao.upsertPage(it.copy(width=size.first,height=size.second))}};showRatio=false}){Text("$label · ${size.first} × ${size.second}")}}}},confirmButton={TextButton(onClick={showRatio=false}){Text("Close")}})
- if(showBackground)AlertDialog(onDismissRequest={showBackground=false},title={Text("Background")},text={Column{listOf("Midnight","Sakura","Ocean","Paper","Violet").forEachIndexed{i,n->TextButton(onClick={scope.launch{page?.let{p->dao.upsertLayer(LayerEntity("background-${p.id}",p.id,"background","Background",i.toString(),-1))}};showBackground=false}){Text(n)}}}},confirmButton={TextButton(onClick={showBackground=false}){Text("Close")}})
+ if(showTemplates) {
+  AlertDialog(onDismissRequest={showTemplates=false},title={Text("Choose a layout")},
+   text={
+    Column {
+     Text("12 editable editorial starting points",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+     LazyVerticalGrid(columns=GridCells.Fixed(2),modifier=Modifier.heightIn(max=470.dp),verticalArrangement=Arrangement.spacedBy(8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+      items(studioTemplates) { template ->
+       Card(onClick={
+        scope.launch {
+         val currentPage=page
+         if(currentPage!=null) {
+          dao.getLayersOnce(currentPage.id).forEach { dao.deleteLayer(it.id) }
+          val templateIndex=studioTemplates.indexOf(template)
+          dao.upsertLayer(LayerEntity("background-"+currentPage.id,currentPage.id,"background","Background",(templateIndex%5).toString(),-1))
+          val first=template.colors.first()
+          val light=first.red+first.green+first.blue>1.7f
+          val foreground=if(light) 0xFF171717 else 0xFFFFFFFF
+          val specs=listOf(Triple(.07f,.08f,template.kicker),Triple(.07f,.32f,template.headline),Triple(.07f,.84f,template.footer))
+          specs.forEachIndexed { index,spec ->
+           val size=when(index) { 0->11f; 1->if(template.headline.length>22)29f else 36f; else->10f }
+           val color=if(index==1) foreground else if(light) 0xFF51463B else 0xFFFFD166
+           dao.upsertLayer(LayerEntity(UUID.randomUUID().toString(),currentPage.id,"text",listOf("Eyebrow","Headline","Footer")[index],encodeLayer(spec.first,spec.second,1f,spec.third,size,color),index))
+          }
+          selectedId=null
+         }
+        }
+        showTemplates=false
+       },modifier=Modifier.fillMaxWidth()) {
+        Column {
+         Box(Modifier.fillMaxWidth().height(100.dp).background(Brush.linearGradient(template.colors)).padding(9.dp),contentAlignment=Alignment.BottomStart) {
+          Text(template.headline,color=if(template.colors.first().red+template.colors.first().green+template.colors.first().blue>1.7f) Color.Black else Color.White,fontSize=13.sp,fontWeight=FontWeight.Black)
+         }
+         Text(template.name,Modifier.padding(8.dp),fontWeight=FontWeight.SemiBold)
+         Text(template.category,Modifier.padding(start=8.dp,bottom=8.dp),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+       }
+      }
+     }
+    }
+   },
+   confirmButton={TextButton(onClick={showTemplates=false}) { Text("Close") }}
+  )
+ }
+ if(showText) {
+  AlertDialog(onDismissRequest={showText=false},title={Text("Add text")},text={OutlinedTextField(value=textValue,onValueChange={textValue=it},label={Text("Text content")},minLines=2)},
+   confirmButton={Button(onClick={
+    scope.launch { page?.let { currentPage ->
+     val layer=LayerEntity(UUID.randomUUID().toString(),currentPage.id,"text","Text",encodeLayer(.08f,.12f,1f,textValue,34f,0xFFFFFFFF),layers.size)
+     dao.upsertLayer(layer); selectedId=layer.id
+    } }
+    showText=false
+   }) { Text("Add to canvas") }},
+   dismissButton={TextButton(onClick={showText=false}) { Text("Cancel") }}
+  )
+ }
+ if(showRatio) {
+  AlertDialog(onDismissRequest={showRatio=false},title={Text("Page dimensions")},
+   text={Column { listOf("3:4" to (1080 to 1440),"4:5" to (1080 to 1350),"1:1" to (1080 to 1080),"9:16" to (1080 to 1920),"16:9" to (1920 to 1080)).forEach { (label,size) ->
+    TextButton(onClick={scope.launch { page?.let { dao.upsertPage(it.copy(width=size.first,height=size.second)) } };showRatio=false}) { Text(label+" · "+size.first+" × "+size.second) }
+   } }},
+   confirmButton={TextButton(onClick={showRatio=false}) { Text("Close") }}
+  )
+ }
+ if(showBackground) {
+  AlertDialog(onDismissRequest={showBackground=false},title={Text("Background")},
+   text={Column { listOf("Midnight","Sakura","Ocean","Paper","Violet").forEachIndexed { index,name ->
+    TextButton(onClick={scope.launch { page?.let { currentPage -> dao.upsertLayer(LayerEntity("background-"+currentPage.id,currentPage.id,"background","Background",index.toString(),-1)) } };showBackground=false}) { Text(name) }
+   } }},
+   confirmButton={TextButton(onClick={showBackground=false}) { Text("Close") }}
+  )
+ }
 }
