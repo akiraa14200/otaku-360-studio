@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -63,6 +64,9 @@ private val studioTemplates=listOf(
  StudioTemplate("Manga Panel","Daily",listOf(Color(0xFF171717),Color(0xFFFFD166)),"MANGA UPDATE","A NEW CHAPTER CHANGES EVERYTHING","MANGA · MANHWA · MANHUA","daily_panel",0),
  StudioTemplate("Paper Feature","Daily",paperPalette,"OTAKU 360 / ANIME NEWS","A STORY WORTH REMEMBERING","CULTURE · INDUSTRY · COMMUNITY","daily_paper",3),
  StudioTemplate("Signal Flash","Daily",listOf(Color(0xFF080D1C),Color(0xFF00D4FF)),"JUST ANNOUNCED","THE WAIT IS FINALLY OVER","OFFICIAL UPDATE · DETAILS INSIDE","daily_signal",6),
+ StudioTemplate("Milestone Impact","Daily",listOf(Color(0xFF070B12),Color(0xFF26B9E8)),"OTAKU 360 · MILESTONE REPORT","38 SOULMATES AND COUNTING","A SEVEN-YEAR JOURNEY · THE NEXT MILESTONE AWAITS","daily_milestone",6),
+ StudioTemplate("Creator Spotlight","Daily",listOf(Color(0xFF050505),Color(0xFF249EDB)),"HAPPY BIRTHDAY","EIICHIRO ODA","THE LEGENDARY MIND BEHIND ONE PIECE","daily_creator",6),
+ StudioTemplate("Dual Feature","Daily",listOf(Color(0xFF071522),Color(0xFF32B9E8)),"ANIME NEWS · INDUSTRY","TWO SIDES OF THE STORY","CREATORS · CHARACTERS · CULTURE","daily_dual",6),
  StudioTemplate("The Weekly","Weekly",weeklyPalette,"OTAKU 360 · WEEKLY EDITION","THIS WEEK IN ANIME","NEWS · RELEASES · INDUSTRY","weekly_newspaper",3),
  StudioTemplate("Double Spread","Weekly",listOf(Color(0xFF101820),Color(0xFF36C5D8)),"THE OTAKU WEEKLY","FIVE STORIES THAT MATTER","WEEKLY ROUNDUP · RYKO","weekly_spread",0),
  StudioTemplate("Manga Ledger","Weekly",paperPalette,"MANGA DESK / WEEKLY","THE BIGGEST MANGA STORIES","MANGA · MANHWA · MANHUA","weekly_grid",3),
@@ -74,7 +78,7 @@ private val studioTemplates=listOf(
  StudioTemplate("Neon Impact","Cover",listOf(Color(0xFF090914),Color(0xFF7C3AED)),"EXCLUSIVE / 2027","THE NEXT BIG THING","COVER FEATURE · RYKO","cover_neon",4),
  StudioTemplate("Manga Noir","Cover",listOf(Color(0xFF111111),Color(0xFF777777)),"MANGA SPOTLIGHT","BEYOND THE FINAL PANEL","THE ART · THE STORY · THE LEGACY","cover_noir",0)
 )
-private data class TextPlacement(val role:String,val x:Float,val y:Float,val width:Float,val size:Float,val color:Long,val weight:Int,val align:String="left")
+private data class TextPlacement(val role:String,val x:Float,val y:Float,val width:Float,val size:Float,val color:Long,val weight:Int,val align:String="left",val panX:Float=0f,val panY:Float=0f)
 private data class ImagePlacement(val x:Float,val y:Float,val width:Float,val height:Float)
 private fun roleOf(layer:LayerEntity):String=when {
  layer.name.contains("headline",true)||layer.name.contains("title",true)->"headline"
@@ -93,6 +97,9 @@ private fun textPlacements(t:StudioTemplate,light:Boolean):List<TextPlacement>{
  "daily_panel"->listOf(p("highlight",.07f,.59f,.86f,12f,accent,900),p("headline",.07f,.65f,.86f,35f,ink,900),p("body",.07f,.81f,.85f,14f,0xFFD1D1D1,500),p("footer",.07f,.95f,.86f,9f,accent,800))
  "daily_paper"->listOf(p("highlight",.07f,.055f,.86f,11f,accent,900),p("headline",.07f,.60f,.86f,34f,ink,900),p("body",.07f,.77f,.85f,15f,0xFF555555,500),p("footer",.07f,.95f,.86f,9f,0xFF444444,800))
  "daily_signal"->listOf(p("highlight",.07f,.67f,.86f,12f,accent,900),p("headline",.07f,.72f,.86f,38f,ink,900),p("body",.07f,.87f,.84f,13f,0xFFB7C4D2,500),p("footer",.07f,.96f,.86f,9f,accent,800))
+ "daily_milestone"->listOf(p("highlight",.07f,.70f,.86f,12f,accent,900),p("headline",.06f,.75f,.88f,36f,ink,900),p("body",.09f,.89f,.82f,13f,0xFFE4EAF0,600),p("footer",.07f,.97f,.86f,9f,accent,800))
+ "daily_creator"->listOf(p("highlight",.07f,.70f,.86f,12f,accent,900,"center"),p("headline",.05f,.75f,.90f,44f,accent,900,"center"),p("body",.07f,.86f,.86f,16f,ink,800,"center"),p("footer",.07f,.96f,.86f,10f,ink,700,"center"))
+ "daily_dual"->listOf(p("highlight",.07f,.64f,.86f,12f,accent,900),p("headline",.07f,.70f,.86f,36f,ink,900),p("body",.07f,.85f,.86f,14f,0xFFD5E2EA,500),p("footer",.07f,.96f,.86f,9f,accent,800))
  "weekly_newspaper"->listOf(p("highlight",.06f,.045f,.88f,10f,accent,900),p("headline",.06f,.105f,.88f,32f,ink,900),p("body",.55f,.30f,.38f,14f,0xFF555555,500),p("footer",.06f,.94f,.88f,9f,0xFF444444,800))
  "weekly_spread"->listOf(p("highlight",.06f,.06f,.88f,11f,accent,900),p("headline",.06f,.13f,.88f,34f,ink,900),p("body",.06f,.89f,.88f,12f,0xFFD0D7DF,500),p("footer",.06f,.97f,.88f,8f,accent,800))
  "weekly_grid"->listOf(p("highlight",.06f,.05f,.88f,10f,accent,900),p("headline",.06f,.12f,.88f,30f,ink,900),p("body",.06f,.77f,.88f,13f,0xFF555555,500),p("footer",.06f,.95f,.88f,9f,0xFF444444,800))
@@ -107,6 +114,9 @@ private fun textPlacements(t:StudioTemplate,light:Boolean):List<TextPlacement>{
 }
 private fun imagePlacements(layout:String,index:Int,count:Int):ImagePlacement=when(layout){
  "daily_hero","cover_hero","cover_cinematic","cover_neon","cover_noir"->ImagePlacement(0f,0f,1f,.68f)
+ "daily_milestone"->ImagePlacement(0f,0f,1f,1f)
+ "daily_creator"->when(index){0->ImagePlacement(.16f,.08f,.68f,.72f);1->ImagePlacement(.03f,.12f,.25f,.25f);2->ImagePlacement(.72f,.12f,.25f,.25f);3->ImagePlacement(.03f,.42f,.25f,.25f);else->ImagePlacement(.72f,.42f,.25f,.25f)}
+ "daily_dual"->if(index%2==0)ImagePlacement(0f,0f,.5f,.60f)else ImagePlacement(.5f,0f,.5f,.60f)
  "daily_split"->if(index==0)ImagePlacement(.07f,.12f,.42f,.70f)else ImagePlacement(.07f,.78f,.42f,.12f)
  "daily_panel"->ImagePlacement(.07f,.07f,.86f,.48f)
  "daily_paper"->ImagePlacement(.07f,.12f,.86f,.43f)
@@ -120,8 +130,8 @@ private fun imagePlacements(layout:String,index:Int,count:Int):ImagePlacement=wh
  else->ImagePlacement(.07f,.10f,.86f,.52f)
 }
 private data class EditorLayer(val x:Float,val y:Float,val scale:Float,val text:String,val size:Float,val color:Long,val weight:Int=800,val family:String="sans",val letterSpacing:Float=0f,val lineSpacing:Float=1.08f,val width:Float=.84f,val height:Float=.30f,val align:String="left")
-private fun encodeLayer(x:Float,y:Float,scale:Float,text:String,size:Float,color:Long,weight:Int=800,family:String="sans",letterSpacing:Float=0f,lineSpacing:Float=1.08f,width:Float=.84f,height:Float=.30f,align:String="left")=JSONObject().put("x",x).put("y",y).put("scale",scale).put("rotation",0).put("value",text).put("fontSize",size).put("fontWeight",weight).put("fontFamily",family).put("letterSpacing",letterSpacing).put("lineSpacing",lineSpacing).put("textColor",color).put("width",width).put("height",height).put("textAlign",align).toString()
-private fun decodeLayer(raw:String):EditorLayer=try{val j=JSONObject(raw);EditorLayer(j.optDouble("x",.08).toFloat(),j.optDouble("y",.1).toFloat(),j.optDouble("scale",1.0).toFloat(),j.optString("value",raw),j.optDouble("fontSize",32.0).toFloat(),j.optLong("textColor",0xFFFFFFFF),j.optInt("fontWeight",800),j.optString("fontFamily","sans"),j.optDouble("letterSpacing",0.0).toFloat(),j.optDouble("lineSpacing",1.08).toFloat(),j.optDouble("width",.84).toFloat(),j.optDouble("height",.30).toFloat(),j.optString("textAlign","left"))}catch(_:Exception){EditorLayer(.08f,.1f,1f,raw,32f,0xFFFFFFFF)}
+private fun encodeLayer(x:Float,y:Float,scale:Float,text:String,size:Float,color:Long,weight:Int=800,family:String="sans",letterSpacing:Float=0f,lineSpacing:Float=1.08f,width:Float=.84f,height:Float=.30f,align:String="left",panX:Float=0f,panY:Float=0f)=JSONObject().put("x",x).put("y",y).put("scale",scale).put("rotation",0).put("value",text).put("fontSize",size).put("fontWeight",weight).put("fontFamily",family).put("letterSpacing",letterSpacing).put("lineSpacing",lineSpacing).put("textColor",color).put("width",width).put("height",height).put("textAlign",align).put("panX",panX).put("panY",panY).toString()
+private fun decodeLayer(raw:String):EditorLayer=try{val j=JSONObject(raw);EditorLayer(j.optDouble("x",.08).toFloat(),j.optDouble("y",.1).toFloat(),j.optDouble("scale",1.0).toFloat(),j.optString("value",raw),j.optDouble("fontSize",32.0).toFloat(),j.optLong("textColor",0xFFFFFFFF),j.optInt("fontWeight",800),j.optString("fontFamily","sans"),j.optDouble("letterSpacing",0.0).toFloat(),j.optDouble("lineSpacing",1.08).toFloat(),j.optDouble("width",.84).toFloat(),j.optDouble("height",.30).toFloat(),j.optString("textAlign","left"),j.optDouble("panX",0.0).toFloat(),j.optDouble("panY",0.0).toFloat())}catch(_:Exception){EditorLayer(.08f,.1f,1f,raw,32f,0xFFFFFFFF)}
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudioEditorScreen(projectId:String,onBack:()->Unit){
@@ -225,7 +235,7 @@ fun StudioEditorScreen(projectId:String,onBack:()->Unit){
          }
         }
       ){
-       if(layer.layerType=="image")ZoomableStudioImage(url=d.text,contentDescription=layer.name,modifier=Modifier.width((w*d.width).coerceAtLeast(48.dp)).height((h*d.height).coerceAtLeast(48.dp)))
+       if(layer.layerType=="image")ZoomableStudioImage(url=d.text,contentDescription=layer.name,modifier=Modifier.width((w*d.width).coerceAtLeast(48.dp)).height((h*d.height).coerceAtLeast(48.dp)),zoom=d.scale,panX=d.panX,panY=d.panY,circular=layer.name.contains("circle",true),bottomGradient=layer.name.contains("hero-gradient",true),onTransform={zoom,x,y->scope.launch{dao.upsertLayer(layer.copy(payload=encodeLayer(d.x,d.y,zoom,d.text,d.size,d.color,d.weight,d.family,d.letterSpacing,d.lineSpacing,d.width,d.height,d.align,x,y)))}})
        else Text(d.text,color=Color(d.color),fontSize=(d.size*d.scale).sp,fontWeight=FontWeight(d.weight.coerceIn(100,900)),fontFamily=when(d.family){"serif"->FontFamily.Serif;"mono"->FontFamily.Monospace;"cursive"->FontFamily.Cursive;else->FontFamily.SansSerif},letterSpacing=d.letterSpacing.sp,lineHeight=(d.size*d.lineSpacing).sp,textAlign=when(d.align){"center"->TextAlign.Center;"right"->TextAlign.Right;else->TextAlign.Left},modifier=Modifier.width(w*d.width),maxLines=if(d.size>=28f)3 else 5,overflow=TextOverflow.Ellipsis)
       }
      }
