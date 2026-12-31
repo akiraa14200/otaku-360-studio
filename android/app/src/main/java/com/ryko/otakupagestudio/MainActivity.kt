@@ -43,7 +43,6 @@ class MainActivity : ComponentActivity() {
                         .maxSizePercent(context, 0.25)
                         .build()
                 }
-                .crossfade(180)
                 .build()
         }
         setContent {
