@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
@@ -106,12 +107,14 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
                             val isSelected = layer.id == selectedLayerId
                             Box(
                                 Modifier.offset { IntOffset((draft.x * canvasWidth.toPx()).roundToInt(), (draft.y * canvasHeight.toPx()).roundToInt()) }
-                                    .graphicsLayer { rotationZ = draft.rotation }
-                                    .pointerInput(layer.id, draft, pageId) {
+                                    .graphicsLayer { rotationZ = draft.rotation; scaleX = draft.scale; scaleY = draft.scale }
+                                    .clickable { selectedLayerId = layer.id }
+                                    .pointerInput(layer.id, draft, pageId, canvasWidthPx, canvasHeightPx) {
                                         if (!layer.isLocked) detectDragGestures { change, drag ->
                                             change.consume()
-                                            val nextX = (draft.x + drag.x / size.width).coerceIn(0f, .82f)
-                                            val nextY = (draft.y + drag.y / size.height).coerceIn(0f, .9f)
+                                            selectedLayerId = layer.id
+                                            val nextX = (draft.x + drag.x / canvasWidthPx).coerceIn(0f, .82f)
+                                            val nextY = (draft.y + drag.y / canvasHeightPx).coerceIn(0f, .9f)
                                             scope.launch { dao.upsertLayer(layer.copy(payload = writeDraft(draft.copy(x = nextX, y = nextY)))) }
                                         }
                                     }
