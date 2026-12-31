@@ -286,8 +286,9 @@ if(showTemplates) {
           imageLayers.forEachIndexed { index,layer ->
            val place=imagePlacements(template.layout,index,imageLayers.size)
            val oldDraft=decodeLayer(layer.payload)
-           val encoded=encodeLayer(place.x,place.y,1f,oldDraft.text,oldDraft.size,oldDraft.color,oldDraft.weight,oldDraft.family,oldDraft.letterSpacing,oldDraft.lineSpacing,place.width,place.height,oldDraft.align)
-           dao.upsertLayer(layer.copy(payload=encoded))
+           val encoded=encodeLayer(place.x,place.y,1f,oldDraft.text,oldDraft.size,oldDraft.color,oldDraft.weight,oldDraft.family,oldDraft.letterSpacing,oldDraft.lineSpacing,place.width,place.height,oldDraft.align,0f,0f)
+           val imageName=when{template.layout=="daily_creator"&&index>0->"Circle image "+index;template.layout=="daily_milestone"->"Hero gradient image";else->"Image "+(index+1)}
+           dao.upsertLayer(layer.copy(name=imageName,payload=encoded))
           }
           dragPositions=emptyMap()
           selectedId=null
