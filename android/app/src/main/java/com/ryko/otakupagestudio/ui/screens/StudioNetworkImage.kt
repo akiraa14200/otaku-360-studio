@@ -48,7 +48,6 @@ fun StudioNetworkImage(
     val request = remember(normalizedUrl, attempt) {
         ImageRequest.Builder(context)
             .data(normalizedUrl)
-            .crossfade(250)
             .memoryCachePolicy(CachePolicy.ENABLED)
             .diskCachePolicy(CachePolicy.ENABLED)
             .networkCachePolicy(CachePolicy.ENABLED)
