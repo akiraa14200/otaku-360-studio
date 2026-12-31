@@ -32,6 +32,8 @@ import com.ryko.otakupagestudio.data.LayerEntity
 import com.ryko.otakupagestudio.data.PageEntity
 import com.ryko.otakupagestudio.data.StudioDatabase
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.util.UUID
 import kotlin.math.roundToInt
@@ -98,6 +100,43 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
     val page = pages.firstOrNull { it.id == pageId }
     LaunchedEffect(pages) { if (pageId == null || pages.none { it.id == pageId }) pageId = pages.firstOrNull()?.id }
     val layers by if (page != null) dao.observeLayers(page.id).collectAsState(initial = emptyList()) else remember { mutableStateOf(emptyList()) }
+    val templatePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        uri?.let { selectedUri ->
+            scope.launch {
+                try {
+                    val definition = withContext(Dispatchers.IO) { DailyTemplateXml.read(context, selectedUri) }
+                    page?.let { dao.upsertPage(it.copy(width = definition.width, height = definition.height)) }
+                    val currentLayers = page?.let { dao.getLayersOnce(it.id) }.orEmpty()
+                    currentLayers.forEach { layer ->
+                        if (layer.layerType == "image") {
+                            val draft = readDraft(layer.payload)
+                            dao.upsertLayer(layer.copy(payload = writeDraft(draft.copy(x = 0f, y = 0f))))
+                        } else if (layer.layerType == "text") {
+                            val role = when {
+                                layer.name.contains("headline", true) || layer.name.contains("title", true) -> "headline"
+                                layer.name.contains("highlight", true) || layer.name.contains("subheading", true) -> "highlight"
+                                layer.name.contains("body", true) || layer.name.contains("summary", true) -> "body"
+                                layer.name.contains("source", true) || layer.name.contains("footer", true) -> "footer"
+                                else -> "other"
+                            }
+                            val spec = definition.texts.firstOrNull { it.role.equals(role, true) }
+                            if (spec != null) {
+                                val draft = readDraft(layer.payload)
+                                dao.upsertLayer(layer.copy(payload = writeDraft(draft.copy(
+                                    x = spec.x, y = spec.y, fontSize = spec.fontSize,
+                                    textColor = spec.color, fontWeight = spec.weight
+                                ))))
+                            }
+                        }
+                    }
+                    selectedPreset = definition.name
+                    fullBleedTemplate = definition.fullBleed
+                } catch (_: Exception) {
+                    selectedPreset = "XML import failed"
+                }
+            }
+        }
+    }
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri?.let { selected ->
             try { context.contentResolver.takePersistableUriPermission(selected, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) { }
@@ -114,6 +153,7 @@ fun DailyEditorScreen(projectId: String, onBack: () -> Unit) {
 
     Scaffold(topBar = {
         TopAppBar(title = { Text("Daily Studio") }, navigationIcon = { TextButton(onClick = onBack) { Text("Back") } }, actions = {
+            TextButton(onClick = { templatePicker.launch(arrayOf("text/xml", "application/xml", "application/octet-stream")) }) { Text("Import XML") }
             TextButton(onClick = { gradientDialog = true }) { Text("Background") }
         })
     }) { padding ->
