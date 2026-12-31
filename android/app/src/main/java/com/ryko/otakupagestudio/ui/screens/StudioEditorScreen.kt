@@ -79,6 +79,7 @@ fun StudioEditorScreen(projectId:String,onBack:()->Unit){
  LaunchedEffect(pages){if(pageId==null&&pages.isNotEmpty())pageId=pages.first().id}
  val layers by if(page!=null) dao.observeLayers(page.id).collectAsState(initial=emptyList()) else remember{mutableStateOf(emptyList())}
  var selectedId by remember{mutableStateOf<String?>(null)}
+ var dragPositions by remember{mutableStateOf(mapOf<String,Pair<Float,Float>>())}
  var panel by remember{mutableStateOf("none")}
  var showTemplates by remember{mutableStateOf(false)}
  var showText by remember{mutableStateOf(false)}
@@ -125,7 +126,8 @@ fun StudioEditorScreen(projectId:String,onBack:()->Unit){
      Box(Modifier.fillMaxSize().background(Brush.linearGradient(palettes[bg.coerceIn(0,palettes.lastIndex)])))
      layers.filter{it.isVisible&&it.layerType!="background"}.forEach{layer->
       val d=decodeLayer(layer.payload);val chosen=layer.id==selectedId
-      Box(Modifier.offset{IntOffset((d.x*w.toPx()).roundToInt(),(d.y*h.toPx()).roundToInt())}.clickable{selectedId=layer.id}.then(if(chosen)Modifier.border(1.dp,Color(0xFFFFC857),RoundedCornerShape(3.dp))else Modifier).padding(5.dp).pointerInput(layer.id,d){if(!layer.isLocked)detectDragGestures{change,drag->change.consume();val nx=(d.x+drag.x/w.toPx()).coerceIn(0f,.85f);val ny=(d.y+drag.y/h.toPx()).coerceIn(0f,.9f);scope.launch{dao.upsertLayer(layer.copy(payload=encodeLayer(nx,ny,d.scale,d.text,d.size,d.color,d.weight,d.family,d.letterSpacing,d.lineSpacing)))}}}){
+      val pos=dragPositions[layer.id]?: (d.x to d.y)
+      Box(Modifier.offset{IntOffset((pos.first*w.toPx()).roundToInt(),(pos.second*h.toPx()).roundToInt())}.clickable{selectedId=layer.id}.then(if(chosen)Modifier.border(1.dp,Color(0xFFFFC857),RoundedCornerShape(3.dp))else Modifier).padding(5.dp).pointerInput(layer.id,d.x,d.y){if(!layer.isLocked){var startX=d.x;var startY=d.y;detectDragGestures(onDragStart={startX=dragPositions[layer.id]?.first?:d.x;startY=dragPositions[layer.id]?.second?:d.y},onDrag={change,drag->change.consume();val current=dragPositions[layer.id]?: (startX to startY);val nx=(current.first+drag.x/w.toPx()).coerceIn(0f,.85f);val ny=(current.second+drag.y/h.toPx()).coerceIn(0f,.9f);dragPositions=dragPositions+(layer.id to (nx to ny))},onDragEnd={val final=dragPositions[layer.id]?: (startX to startY);scope.launch{dao.upsertLayer(layer.copy(payload=encodeLayer(final.first,final.second,d.scale,d.text,d.size,d.color,d.weight,d.family,d.letterSpacing,d.lineSpacing)));dragPositions=dragPositions-layer.id}},onDragCancel={val final=dragPositions[layer.id]?: (startX to startY);scope.launch{dao.upsertLayer(layer.copy(payload=encodeLayer(final.first,final.second,d.scale,d.text,d.size,d.color,d.weight,d.family,d.letterSpacing,d.lineSpacing)));dragPositions=dragPositions-layer.id}})}}){
        if(layer.layerType=="image")AsyncImage(model=d.text,contentDescription=layer.name,modifier=Modifier.width((w*.58f).coerceAtLeast(80.dp)).height((h*.3f).coerceAtLeast(90.dp)))
        else Text(d.text,color=Color(d.color),fontSize=(d.size*d.scale).sp,fontWeight=FontWeight(d.weight.coerceIn(100,900)),fontFamily=when(d.family){"serif"->FontFamily.Serif;"mono"->FontFamily.Monospace;"cursive"->FontFamily.Cursive;else->FontFamily.SansSerif},letterSpacing=d.letterSpacing.sp,lineHeight=(d.size*d.lineSpacing).sp,modifier=Modifier.width(w*.84f))
       }
